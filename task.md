@@ -1,0 +1,133 @@
+# Pharmacy POS System Development Tasks
+
+- [x] Initialize Flutter project `flutter create . --platforms windows,android`
+- [x] Set up project structure and dependencies (provider, go_router, sqflite/hive)
+- [x] Implement Dashboard / Menu UI
+- [x] Implement Category Management
+  - [x] UI for listing categories
+  - [x] UI for adding/editing categories
+  - [x] Logic for Category CRUD operations
+- [x] Implement Product Management
+  - [x] UI for listing products (filterable by category)
+  - [x] UI for adding/editing products (selecting category)
+  - [x] Logic for Product CRUD operations
+- [x] Implement Staff and Role Management
+  - [x] UI for listing staff and roles
+  - [x] UI for adding/editing staff members
+  - [x] Logic for Staff CRUD operations
+- [x] Implement Role-Based Login
+  - [x] Add PIN to Staff model
+  - [x] Create AuthProvider
+  - [x] Build Login Screen UI (Premium design)
+  - [x] Protect routes using GoRouter redirects
+- [x] Premium UI/UX Overhaul
+  - [x] Implement custom Google Fonts and rich color themes
+  - [x] Add glassmorphism to dialogs and login screen
+  - [x] Upgrade Product list to a responsive Grid view
+- [x] Implement Point of Sale (POS) / Sales Management
+  - [x] Create `OrderItem` and `Order` Hive models
+  - [x] Implement `CartProvider` for active cart state
+  - [x] Implement `OrderProvider` for saving transaction history
+  - [x] Build POS Screen (Split-view with Product Grid and Cart)
+  - [x] Implement Checkout logic (Deduct stock, save Order)
+- [x] Implement Localization (Multi-language)
+  - [x] Set up `flutter_localizations` and ARB files
+  - [x] Implement `LocaleProvider` for language switching
+  - [x] Translate UI strings to Myanmar (Burmese)
+  - [x] Add language toggle in Settings/Profile
+- [x] Product Images Support
+  - [x] Update `Product` model with `imagePath`
+  - [x] Implement image persistence in `ProductProvider`
+  - [x] Add image picker to Product dialog
+  - [x] Display images in Product List and POS screen
+- [x] Bug Fixes & Refinements
+  - [x] Fix product image disappearing after checkout
+  - [x] Implement Role-Based Access Control (RBAC) for Staff Management
+  - [x] Protect `/staff` route for Admin only
+  - [x] Allow Sales History access for all roles
+- [x] Sales History & Dashboard Analytics
+  - [x] Implement `SalesHistoryScreen`
+  - [x] Add sales graph to `DashboardScreen` using `fl_chart`
+  - [x] Add order filtering/search in history
+- [x] Advanced Analytics & Order Management
+  - [x] Add category-based bar chart to Dashboard
+  - [x] Implement `updateOrder` and `deleteOrder` in `OrderProvider`
+  - [x] Add edit/delete UI in `SalesHistoryScreen` (Admin only)
+- [x] Stock Validation & Out-of-Stock Handling
+  - [x] Update `CartProvider` with stock validation
+  - [x] Update `POSScreen` with stock limits and warnings
+  - [x] Implement final stock check in `OrderProvider`
+- [x] Theme Switching & UI Polish
+  - [x] Implement `ThemeProvider` with Hive persistence
+  - [x] Integrate Theme toggle in `MainScaffold`
+  - [x] Update `main.dart` with dynamic theme support
+- [x] Receipt Printing (Pay Slip)
+  - [x] Implement `PrintService` for PDF generation
+  - [x] Add Print button to `POSScreen` success flow
+  - [x] Add Print button to `SalesHistoryScreen` cards
+- [x] Tablet & Mobile Responsiveness
+  - [x] Optimize `NavigationBar` labels for mobile portrait
+  - [x] Fix `NavigationRail` overflow in landscape mode
+  - [x] Implement adaptive layout for tablet widths
+- [x] Fix UI Inconsistencies
+    - [x] Remove double Dashboard title on mobile
+    - [x] Remove redundant AppBar from MainScaffold for mobile screens
+    - [x] Standardize localized AppBars across all screens (Language, Theme, Logout)
+- [x] Full Localization (Myanmar)
+    - [x] Localize DashboardScreen
+    - [x] Localize CategoryListScreen (including dialogs)
+    - [x] Localize ProductListScreen (including dialogs)
+    - [x] Localize SalesHistoryScreen
+    - [x] Localize StaffListScreen (including roles and PIN)
+    - [x] Localize POSScreen (including cart and checkout)
+    - [x] Localize LoginScreen (including first-time setup)
+    - [x] Add missing Myanmar translations to AppLocalizations
+- [x] Code Quality & Verification
+    - [x] Resolve all analyzer errors and warnings
+    - [x] Verify localized navigation and UI consistency
+- [x] Integration and Testing on Android and Windows
+- [x] Login Screen Localization & Error Fixes
+    - [x] Add missing Myanmar translations for Login/Setup flow
+    - [x] Refactor AuthProvider to return translation keys
+    - [x] Update LoginScreen to localize error messages
+    - [x] Final verification with `flutter analyze`
+- [x] Fix UI Overflow Issues
+    - [x] Resolve dialog overflow in Product Management (Portrait/Landscape)
+    - [x] Check and fix Category Management dialogs for similar issues
+    - [x] Check and fix Staff Management dialogs for similar issues
+    - [x] Verify responsiveness on Android mobile and tablet
+- [x] Modify Excel Export Path (Android)
+    - [x] Add `permission_handler` dependency
+    - [x] Update `AndroidManifest.xml` with storage permissions
+    - [x] Update `ExportService` to save to `/storage/emulated/0/PharmacyApp`
+        - [x] Improve `MANAGE_EXTERNAL_STORAGE` logic (All Files Access)
+        - [x] Add explicit check/dialog for permission settings
+    - [x] Support fallback to `Download` folder if root fails
+    - [x] Verify file path visibility in Android file manager
+- [x] Refine Navigation Layout (Mobile Landscape)
+    - [x] Hide trailing actions in `NavigationRail` if on mobile platform
+    - [x] Verify no duplication of Language/Theme/Logout icons in landscape
+- [x] Add Sales List to Excel Export
+    - [x] Update `ExportService.exportAll` to accept orders
+    - [x] Implement "Sales" sheet in `ExportService`
+    - [x] Update `DashboardScreen` to pass orders to the exporter
+    - [x] Verify Excel output contains all 4 sheets
+- [x] Refine Excel Export by Role
+    - [x] Update `ExportService.exportAll` to conditionally add Staff sheet
+    - [x] Update `DashboardScreen` to pass `isAdmin` flag
+    - [x] Verify Staff sheet is missing for non-Admins
+- [x] Fix Myanmar Font in PDF Pay Slip
+    - [x] Update `PrintService` to use `PdfGoogleFonts.padaukRegular()`
+    - [x] Apply Myanmar font to all text elements in the receipt PDF
+    - [x] Verify Myanmar characters render correctly in PDF preview
+- [x] Product Descriptions & RBAC Refinement
+    - [x] Add `description` field to `Product` model
+    - [x] Regenerate Hive adapter for `Product`
+    - [x] Update `ProductProvider` to handle descriptions
+    - [x] Implement RBAC in `ProductListScreen` (Restrict Cashiers)
+    - [x] Implement RBAC in `CategoryListScreen` (Restrict Cashiers)
+    - [x] Update `ExportService` to include product descriptions
+- [x] Product Detail View
+    - [x] Create `_showProductDetail` dialog in `ProductListScreen`
+    - [x] Connect `onTap` of grid and list cards to the detail view
+    - [x] Ensure description and image are prominently displayed
