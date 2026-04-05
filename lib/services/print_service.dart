@@ -41,8 +41,8 @@ class PrintService {
               pw.Table(
                 columnWidths: {
                   0: const pw.FlexColumnWidth(3),
-                  1: const pw.FlexColumnWidth(1),
-                  2: const pw.FlexColumnWidth(1),
+                  1: const pw.FlexColumnWidth(0.8),
+                  2: const pw.FlexColumnWidth(1.8),
                 },
                 children: [
                   pw.TableRow(

@@ -141,8 +141,10 @@ class _OrderCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        title: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
           children: [
             Text(
               '\$${order.totalAmount.toStringAsFixed(2)}',
@@ -194,10 +196,25 @@ class _OrderCard extends StatelessWidget {
               separatorBuilder: (_, index) => const Divider(height: 1, indent: 16, endIndent: 16),
               itemBuilder: (context, index) {
                 final item = order.items[index];
-                return ListTile(
-                  dense: true,
-                  title: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: Text('x${item.quantity}   \$${(item.price * item.quantity).toStringAsFixed(2)}'),
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          'x${item.quantity}   \$${(item.price * item.quantity).toStringAsFixed(2)}',
+                          textAlign: TextAlign.right,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               },
             ),

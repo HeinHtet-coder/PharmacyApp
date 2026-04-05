@@ -131,3 +131,19 @@
     - [x] Create `_showProductDetail` dialog in `ProductListScreen`
     - [x] Connect `onTap` of grid and list cards to the detail view
     - [x] Ensure description and image are prominently displayed
+- [x] Firebase Licensing System
+    - [x] Add Firebase and Device Info dependencies
+    - [x] Create `License` model and Hive adapter
+    - [x] Implement `LicenseProvider` for validation logic
+    - [x] Create `LicenseScreen` for key entry
+    - [x] Integrate license check into app startup
+    - [x] (User provided) Firebase configuration files
+- [x] Fix Layout Pixel Overflows
+    - [x] Resolve Product classification horizontal wrapping
+    - [x] Resolve Sales History immense price bounds
+    - [x] Adjust PDF Print receipt column widths
+    - [x] Fix NavigationRail bottom bounds in landscape
+- [ ] Phase 3: Advanced Features (Pending Approval)
+    - [ ] Sales Analytics & Revenue Charts
+    - [ ] Barcode Scanning Integration
+    - [ ] Low Stock Alert Notifications

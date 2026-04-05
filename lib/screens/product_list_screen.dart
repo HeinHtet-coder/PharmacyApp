@@ -523,16 +523,20 @@ class _ProductGridCard extends StatelessWidget {
                   Text(product.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 6),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('\$${product.price.toStringAsFixed(2)}', style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 14)),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: isLowStock ? colorScheme.errorContainer : colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(6),
+                      Flexible(
+                        child: Text('\$${product.price.toStringAsFixed(2)}', style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis),
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isLowStock ? colorScheme.errorContainer : colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text('${product.stockQuantity} ${AppLocalizations.of(context)!.translate('stock')}', style: TextStyle(fontSize: 10, color: isLowStock ? colorScheme.onErrorContainer : colorScheme.onPrimaryContainer, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
                         ),
-                        child: Text('${product.stockQuantity} ${AppLocalizations.of(context)!.translate('stock')}', style: TextStyle(fontSize: 10, color: isLowStock ? colorScheme.onErrorContainer : colorScheme.onPrimaryContainer, fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
@@ -587,12 +591,21 @@ class _ProductListCard extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(product.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
+                Text(product.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
                 Row(children: [
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(6)), child: Text(catName, style: TextStyle(fontSize: 10, color: colorScheme.onSecondaryContainer, fontWeight: FontWeight.w600))),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(6)), 
+                      child: Text(catName, style: TextStyle(fontSize: 10, color: colorScheme.onSecondaryContainer, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
                   const SizedBox(width: 6),
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: isLowStock ? colorScheme.errorContainer : colorScheme.primaryContainer, borderRadius: BorderRadius.circular(6)), child: Text('${product.stockQuantity} ${AppLocalizations.of(context)!.translate('stock')}', style: TextStyle(fontSize: 10, color: isLowStock ? colorScheme.onErrorContainer : colorScheme.onPrimaryContainer, fontWeight: FontWeight.w600))),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: isLowStock ? colorScheme.errorContainer : colorScheme.primaryContainer, borderRadius: BorderRadius.circular(6)), 
+                      child: Text('${product.stockQuantity} ${AppLocalizations.of(context)!.translate('stock')}', style: TextStyle(fontSize: 10, color: isLowStock ? colorScheme.onErrorContainer : colorScheme.onPrimaryContainer, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
                 ]),
               ])),
               Text('\$${product.price.toStringAsFixed(2)}', style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 15)),

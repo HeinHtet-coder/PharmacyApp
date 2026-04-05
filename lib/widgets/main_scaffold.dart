@@ -52,77 +52,88 @@ class MainScaffold extends StatelessWidget {
     return Scaffold(
       body: Row(
         children: [
-          NavigationRail(
-            selectedIndex: currentIndex,
-            onDestinationSelected: (int index) => _onItemTapped(index, context, isAdmin),
-            labelType: isShort ? NavigationRailLabelType.none : NavigationRailLabelType.selected,
-            extended: false,
-            leading: Column(
-              children: [
-                const SizedBox(height: 8),
-                CircleAvatar(
-                  radius: isShort ? 16 : 22,
-                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                  child: Text(
-                    currentUser?.name.substring(0, 1).toUpperCase() ?? '?',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      fontSize: isShort ? 12 : 16,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: NavigationRail(
+                      selectedIndex: currentIndex,
+                      onDestinationSelected: (int index) => _onItemTapped(index, context, isAdmin),
+                      labelType: isShort ? NavigationRailLabelType.none : NavigationRailLabelType.selected,
+                      extended: false,
+                      leading: Column(
+                        children: [
+                          const SizedBox(height: 8),
+                          CircleAvatar(
+                            radius: isShort ? 16 : 22,
+                            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                            child: Text(
+                              currentUser?.name.substring(0, 1).toUpperCase() ?? '?',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                fontSize: isShort ? 12 : 16,
+                              ),
+                            ),
+                          ),
+                          if (!isShort && currentUser != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: SizedBox(
+                                width: 60,
+                                child: Text(
+                                  currentUser.name,
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      trailing: (Platform.isAndroid || Platform.isIOS) ? null : Expanded(
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 8.0),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  onPressed: localeProvider.toggleLocale,
+                                  icon: const Icon(Icons.language, size: 20),
+                                  tooltip: l10n.translate('language'),
+                                  constraints: isShort ? const BoxConstraints(minWidth: 40, minHeight: 40) : null,
+                                ),
+                                IconButton(
+                                  onPressed: themeProvider.toggleTheme,
+                                  icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode, size: 20),
+                                  tooltip: l10n.translate('theme'),
+                                  constraints: isShort ? const BoxConstraints(minWidth: 40, minHeight: 40) : null,
+                                ),
+                                IconButton(
+                                  onPressed: () => _confirmLogout(context, authProvider, l10n),
+                                  icon: const Icon(Icons.logout, size: 20),
+                                  tooltip: l10n.translate('logout'),
+                                  constraints: isShort ? const BoxConstraints(minWidth: 40, minHeight: 40) : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      destinations: destinations.map((d) => NavigationRailDestination(
+                        icon: d.icon,
+                        selectedIcon: d.selectedIcon,
+                        label: Text(d.label),
+                      )).toList(),
                     ),
                   ),
                 ),
-                if (!isShort && currentUser != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: SizedBox(
-                      width: 60,
-                      child: Text(
-                        currentUser.name,
-                        style: Theme.of(context).textTheme.labelSmall,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            trailing: (Platform.isAndroid || Platform.isIOS) ? null : Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: localeProvider.toggleLocale,
-                        icon: const Icon(Icons.language, size: 20),
-                        tooltip: l10n.translate('language'),
-                        constraints: isShort ? const BoxConstraints(minWidth: 40, minHeight: 40) : null,
-                      ),
-                      IconButton(
-                        onPressed: themeProvider.toggleTheme,
-                        icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode, size: 20),
-                        tooltip: l10n.translate('theme'),
-                        constraints: isShort ? const BoxConstraints(minWidth: 40, minHeight: 40) : null,
-                      ),
-                      IconButton(
-                        onPressed: () => _confirmLogout(context, authProvider, l10n),
-                        icon: const Icon(Icons.logout, size: 20),
-                        tooltip: l10n.translate('logout'),
-                        constraints: isShort ? const BoxConstraints(minWidth: 40, minHeight: 40) : null,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            destinations: destinations.map((d) => NavigationRailDestination(
-              icon: d.icon,
-              selectedIcon: d.selectedIcon,
-              label: Text(d.label),
-            )).toList(),
+              );
+            },
           ),
           const VerticalDivider(thickness: 1, width: 1),
           Expanded(child: child),

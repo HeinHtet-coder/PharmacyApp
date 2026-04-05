@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 
 import 'models/category.dart';
 import 'models/product.dart';
@@ -21,8 +22,21 @@ import 'providers/theme_provider.dart';
 import 'utils/router.dart';
 import 'utils/app_localizations.dart';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'models/license.dart';
+import 'providers/license_provider.dart';
+import 'firebase_options.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    debugPrint('Firebase initialization failed: $e');
+  }
 
   await Hive.initFlutter();
   Hive.registerAdapter(CategoryAdapter());
@@ -30,16 +44,19 @@ void main() async {
   Hive.registerAdapter(StaffAdapter());
   Hive.registerAdapter(OrderItemAdapter());
   Hive.registerAdapter(OrderAdapter());
+  Hive.registerAdapter(LicenseAdapter());
 
   await Hive.openBox<Category>('categories');
   await Hive.openBox<Product>('products');
   await Hive.openBox<Staff>('staff');
   await Hive.openBox<Order>('orders');
+  await Hive.openBox<License>('license');
   await Hive.openBox('settings');
 
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => LicenseProvider()),
         ChangeNotifierProvider(create: (_) => CategoryProvider()),
         ChangeNotifierProvider(create: (_) => ProductProvider()),
         ChangeNotifierProvider(create: (_) => StaffProvider()),
@@ -66,8 +83,24 @@ void main() async {
   );
 }
 
-class PharmacyApp extends StatelessWidget {
+class PharmacyApp extends StatefulWidget {
   const PharmacyApp({super.key});
+
+  @override
+  State<PharmacyApp> createState() => _PharmacyAppState();
+}
+
+class _PharmacyAppState extends State<PharmacyApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize router once so it doesn't lose state on rebuilds
+    final authProvider = context.read<AuthProvider>();
+    final licenseProvider = context.read<LicenseProvider>();
+    _router = createRouter(authProvider, licenseProvider);
+  }
 
   TextTheme _buildTextTheme(Brightness brightness) {
     return GoogleFonts.outfitTextTheme(ThemeData(brightness: brightness).textTheme);
@@ -124,8 +157,6 @@ class PharmacyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
-    final router = createRouter(authProvider);
     final localeProvider = context.watch<LocaleProvider>();
     final themeProvider = context.watch<ThemeProvider>();
 
@@ -143,7 +174,7 @@ class PharmacyApp extends StatelessWidget {
       theme: _buildTheme(lightScheme),
       darkTheme: _buildTheme(darkScheme),
       themeMode: themeProvider.themeMode,
-      routerConfig: router,
+      routerConfig: _router,
       debugShowCheckedModeBanner: false,
       locale: localeProvider.locale,
       localizationsDelegates: const [
