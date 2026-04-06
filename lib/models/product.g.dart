@@ -24,13 +24,14 @@ class ProductAdapter extends TypeAdapter<Product> {
       stockQuantity: fields[4] as int,
       imagePath: fields[5] as String?,
       description: fields[6] as String?,
+      barcode: fields[7] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Product obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -44,7 +45,9 @@ class ProductAdapter extends TypeAdapter<Product> {
       ..writeByte(5)
       ..write(obj.imagePath)
       ..writeByte(6)
-      ..write(obj.description);
+      ..write(obj.description)
+      ..writeByte(7)
+      ..write(obj.barcode);
   }
 
   @override

@@ -22,8 +22,10 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   bool _exporting = false;
+  int _selectedFilterDays = 0; // 0 = all time, 1 = today, 7 = week, 30 = month
 
   Future<void> _exportToExcel() async {
+// ... preserving existing method ...
     setState(() => _exporting = true);
     try {
       final categories = context.read<CategoryProvider>().categories;
@@ -81,7 +83,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     final categories = categoryProvider.categories;
-    final categorySales = orderProvider.getSalesByCategory(categories);
+    final categorySales = orderProvider.getFilteredSalesByCategory(categories, _selectedFilterDays);
     final isMobile = MediaQuery.of(context).size.width <= 900;
 
     return Scaffold(
@@ -124,9 +126,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.translate('sales_overview'),
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  l10n.translate('sales_overview'),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: DropdownButton<int>(
+                    value: _selectedFilterDays,
+                    underline: const SizedBox(),
+                    icon: const Icon(Icons.calendar_today, size: 16),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                    items: const [
+                      DropdownMenuItem(value: 0, child: Text('All Time')),
+                      DropdownMenuItem(value: 1, child: Text('Today')),
+                      DropdownMenuItem(value: 7, child: Text('Last 7 Days')),
+                      DropdownMenuItem(value: 30, child: Text('Last 30 Days')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) setState(() => _selectedFilterDays = val);
+                    },
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Wrap(
@@ -135,8 +164,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 _buildStatCard(
                   context,
-                  title: l10n.translate('total_revenue'),
-                  value: '\$${orderProvider.totalSales.toStringAsFixed(0)}',
+                  title: 'Filtered Revenue',
+                  value: '\$${orderProvider.getFilteredSales(_selectedFilterDays).toStringAsFixed(0)}',
                   icon: Icons.payments_outlined,
                   color: Colors.blue,
                 ),
@@ -181,7 +210,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       flex: isWide ? 1 : 0,
                       child: _ChartCard(
                         title: l10n.translate('sales_by_category'),
-                        child: _CategoryBarChart(data: categorySales),
+                        child: _CategoryDonutChart(data: categorySales),
                       ),
                     ),
                   ],
@@ -421,79 +450,97 @@ class _SalesChart extends StatelessWidget {
   }
 }
 
-class _CategoryBarChart extends StatelessWidget {
+class _CategoryDonutChart extends StatefulWidget {
   final Map<String, double> data;
 
-  const _CategoryBarChart({required this.data});
+  const _CategoryDonutChart({required this.data});
+
+  @override
+  State<_CategoryDonutChart> createState() => _CategoryDonutChartState();
+}
+
+class _CategoryDonutChartState extends State<_CategoryDonutChart> {
+  int touchedIndex = -1;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final entries = data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    
-    if (data.values.every((v) => v == 0)) {
-      return const Center(child: Text('No sales data by category'));
+    if (widget.data.values.every((v) => v == 0)) {
+      return const Center(child: Text('No sales data available'));
     }
 
-    return BarChart(
-      BarChartData(
-        gridData: const FlGridData(show: false),
-        titlesData: FlTitlesData(
-          leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (value, meta) {
-                final index = value.toInt();
-                if (index < 0 || index >= entries.length) return const SizedBox();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: Text(
-                    entries[index].key.substring(0, entries[index].key.length > 5 ? 5 : entries[index].key.length),
-                    style: TextStyle(
-                      color: colorScheme.outline,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
+    final entries = widget.data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final top5 = entries.take(5).toList();
+
+    final colors = [
+      Colors.blue,
+      Colors.orange,
+      Colors.purple,
+      Colors.green,
+      Colors.red,
+    ];
+
+    return Row(
+      children: [
+        Expanded(
+          child: PieChart(
+            PieChartData(
+              pieTouchData: PieTouchData(
+                touchCallback: (FlTouchEvent event, pieTouchResponse) {
+                  setState(() {
+                    if (!event.isInterestedForInteractions || pieTouchResponse == null || pieTouchResponse.touchedSection == null) {
+                      touchedIndex = -1;
+                      return;
+                    }
+                    touchedIndex = pieTouchResponse.touchedSection!.touchedSectionIndex;
+                  });
+                },
+              ),
+              borderData: FlBorderData(show: false),
+              sectionsSpace: 2,
+              centerSpaceRadius: 40,
+              sections: List.generate(top5.length, (i) {
+                final isTouched = i == touchedIndex;
+                final radius = isTouched ? 60.0 : 50.0;
+                final value = top5[i].value;
+                return PieChartSectionData(
+                  color: colors[i % colors.length],
+                  value: value,
+                  title: isTouched ? '\$${value.toStringAsFixed(0)}' : '',
+                  radius: radius,
+                  titleStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
                   ),
                 );
-              },
+              }),
             ),
           ),
         ),
-        borderData: FlBorderData(show: false),
-        barGroups: List.generate(entries.length, (i) {
-          return BarChartGroupData(
-            x: i,
-            barRods: [
-              BarChartRodData(
-                toY: entries[i].value,
-                color: colorScheme.secondary,
-                width: 16,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-                backDrawRodData: BackgroundBarChartRodData(
-                  show: true,
-                  toY: entries.map((e) => e.value).reduce((a, b) => a > b ? a : b),
-                  color: colorScheme.secondaryContainer.withValues(alpha: 0.3),
-                ),
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: List.generate(top5.length, (i) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4.0),
+              child: Row(
+                children: [
+                  Container(width: 12, height: 12, decoration: BoxDecoration(color: colors[i % colors.length], shape: BoxShape.circle)),
+                  const SizedBox(width: 8),
+                  Text(
+                    top5[i].key.length > 12 ? '${top5[i].key.substring(0, 10)}...' : top5[i].key,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: touchedIndex == i ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          );
-        }),
-        barTouchData: BarTouchData(
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (group) => colorScheme.surfaceContainerHigh,
-            getTooltipItem: (group, groupIndex, rod, rodIndex) {
-              return BarTooltipItem(
-                '${entries[groupIndex].key}\n\$${rod.toY.toStringAsFixed(2)}',
-                TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
-              );
-            },
-          ),
+            );
+          }),
         ),
-      ),
+      ],
     );
   }
 }
+

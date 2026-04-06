@@ -3,6 +3,7 @@ import 'package:hive/hive.dart';
 import 'package:uuid/uuid.dart';
 import '../models/order.dart';
 import '../models/category.dart';
+import '../services/notification_service.dart';
 import 'product_provider.dart';
 
 class OrderProvider with ChangeNotifier {
@@ -36,14 +37,22 @@ class OrderProvider with ChangeNotifier {
     for (final item in items) {
       try {
         final product = productProvider.products.firstWhere((p) => p.id == item.productId);
+        final newStock = product.stockQuantity - item.quantity;
+        
         await productProvider.updateProduct(
           product.id,
           product.categoryId,
           product.name,
           product.price,
-          product.stockQuantity - item.quantity,
+          newStock,
           imagePath: product.imagePath,
+          description: product.description ?? '',
+          barcode: product.barcode,
         );
+
+        if (newStock < 10) {
+          NotificationService.instance.showLowStockWarning(product.name, newStock);
+        }
       } catch (e) {
         // Handle unexpected missing product
       }
@@ -67,6 +76,8 @@ class OrderProvider with ChangeNotifier {
           product.price,
           product.stockQuantity + item.quantity,
           imagePath: product.imagePath,
+          description: product.description ?? '',
+          barcode: product.barcode,
         );
       } catch (_) {}
     }
@@ -84,14 +95,28 @@ class OrderProvider with ChangeNotifier {
   }
 
   Map<String, double> getSalesByCategory(List<Category> categories) {
+    return getFilteredSalesByCategory(categories, 0); // Default to all time to maintain compatibility
+  }
+
+  double getFilteredSales(int days) {
+    if (days == 0) return totalSales;
+    final now = DateTime.now();
+    final threshold = DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
+    return _orderBox.values.where((o) => o.date.isAfter(threshold)).fold(0, (sum, o) => sum + o.totalAmount);
+  }
+
+  Map<String, double> getFilteredSalesByCategory(List<Category> categories, int days) {
     final Map<String, double> data = {};
     for (final cat in categories) {
       data[cat.name] = 0.0;
     }
 
-    // We need to match OrderItems back to products to find their category
-    // Note: This is an approximation if products were deleted
-    for (final order in _orderBox.values) {
+    final now = DateTime.now();
+    final threshold = days == 0 
+        ? DateTime.fromMillisecondsSinceEpoch(0) 
+        : DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
+
+    for (final order in _orderBox.values.where((o) => o.date.isAfter(threshold))) {
       for (final item in order.items) {
         final product = productProvider.products.where((p) => p.id == item.productId).firstOrNull;
         if (product != null) {

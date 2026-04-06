@@ -36,7 +36,7 @@ class ProductProvider with ChangeNotifier {
     return newPath;
   }
 
-  Future<void> addProduct(String categoryId, String name, double price, int stockQuantity, {String? imagePath, String description = ''}) async {
+  Future<void> addProduct(String categoryId, String name, double price, int stockQuantity, {String? imagePath, String description = '', String? barcode}) async {
     final savedPath = await _saveImage(imagePath);
     
     final newProduct = Product(
@@ -47,12 +47,13 @@ class ProductProvider with ChangeNotifier {
       stockQuantity: stockQuantity,
       imagePath: savedPath,
       description: description,
+      barcode: barcode,
     );
     await _productBox.put(newProduct.id, newProduct);
     notifyListeners();
   }
 
-  Future<void> updateProduct(String id, String categoryId, String name, double price, int stockQuantity, {String? imagePath, String description = ''}) async {
+  Future<void> updateProduct(String id, String categoryId, String name, double price, int stockQuantity, {String? imagePath, String description = '', String? barcode}) async {
     try {
       final product = _productBox.values.firstWhere((p) => p.id == id);
       
@@ -67,6 +68,7 @@ class ProductProvider with ChangeNotifier {
       product.stockQuantity = stockQuantity;
       product.imagePath = finalImagePath;
       product.description = description;
+      product.barcode = barcode;
       
       await product.save();
       notifyListeners();

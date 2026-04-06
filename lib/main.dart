@@ -27,17 +27,35 @@ import 'models/license.dart';
 import 'providers/license_provider.dart';
 import 'firebase_options.dart';
 
+import 'services/notification_service.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  print('DEBUG: App starting...');
   
   try {
+    if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+      print('DEBUG: Initializing Notifications (Mobile)...');
+      await NotificationService.instance.initialize();
+      print('DEBUG: Notifications initialized.');
+    } else {
+      print('DEBUG: Skipping Notifications on this platform.');
+    }
+  } catch (e) {
+    print('DEBUG: Notification initialization failed: $e');
+  }
+  
+  try {
+    print('DEBUG: Initializing Firebase...');
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-  } catch (e) {
-    debugPrint('Firebase initialization failed: $e');
+    print('DEBUG: Firebase initialized.');
+  } catch (e, stack) {
+    print('DEBUG: Firebase initialization failed: $e\n$stack');
   }
 
+  print('DEBUG: Initializing Hive...');
   await Hive.initFlutter();
   Hive.registerAdapter(CategoryAdapter());
   Hive.registerAdapter(ProductAdapter());
@@ -46,13 +64,16 @@ void main() async {
   Hive.registerAdapter(OrderAdapter());
   Hive.registerAdapter(LicenseAdapter());
 
+  print('DEBUG: Opening Hive boxes...');
   await Hive.openBox<Category>('categories');
   await Hive.openBox<Product>('products');
   await Hive.openBox<Staff>('staff');
   await Hive.openBox<Order>('orders');
   await Hive.openBox<License>('license');
   await Hive.openBox('settings');
+  print('DEBUG: Boxes opened.');
 
+  print('DEBUG: Launching UI...');
   runApp(
     MultiProvider(
       providers: [

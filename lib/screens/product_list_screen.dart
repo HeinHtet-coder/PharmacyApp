@@ -187,6 +187,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
     final priceController = TextEditingController(text: product?.price.toString() ?? '');
     final stockController = TextEditingController(text: product?.stockQuantity.toString() ?? '');
     final descController = TextEditingController(text: product?.description ?? '');
+    final barcodeController = TextEditingController(text: product?.barcode ?? '');
     String selectedCatId = product?.categoryId ?? categories.first.id;
     String? capturedImagePath = product?.imagePath;
     final isEditing = product != null;
@@ -269,6 +270,11 @@ class _ProductListScreenState extends State<ProductListScreen> {
                   maxLines: 2,
                 ),
                 const SizedBox(height: 16),
+                TextField(
+                  controller: barcodeController,
+                  decoration: const InputDecoration(labelText: 'Barcode (Optional)', prefixIcon: Icon(Icons.qr_code_scanner)),
+                ),
+                const SizedBox(height: 16),
                 
                 // Price and Stock row (with Wrap for responsiveness)
                 Wrap(
@@ -305,11 +311,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 final price = double.tryParse(priceController.text) ?? 0.0;
                 final stock = int.tryParse(stockController.text) ?? 0;
                 final desc = descController.text.trim();
+                final barcode = barcodeController.text.trim();
                 final provider = ctx.read<ProductProvider>();
                 if (isEditing) {
-                  provider.updateProduct(product.id, selectedCatId, name, price, stock, imagePath: capturedImagePath, description: desc);
+                  provider.updateProduct(product.id, selectedCatId, name, price, stock, imagePath: capturedImagePath, description: desc, barcode: barcode.isEmpty ? null : barcode);
                 } else {
-                  provider.addProduct(selectedCatId, name, price, stock, imagePath: capturedImagePath, description: desc);
+                  provider.addProduct(selectedCatId, name, price, stock, imagePath: capturedImagePath, description: desc, barcode: barcode.isEmpty ? null : barcode);
                 }
                 Navigator.pop(ctx);
               },

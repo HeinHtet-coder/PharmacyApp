@@ -20,8 +20,42 @@ class POSScreen extends StatefulWidget {
 }
 
 class _POSScreenState extends State<POSScreen> {
+  final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String? _selectedCategoryId;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String val) {
+    setState(() => _searchQuery = val);
+    
+    // Barcode scanner integration intercept
+    final products = context.read<ProductProvider>().products;
+    final matchedProduct = products.where((p) => p.barcode != null && p.barcode == val).firstOrNull;
+    
+    if (matchedProduct != null) {
+      if (matchedProduct.stockQuantity > 0) {
+        context.read<CartProvider>().addItem(matchedProduct);
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Scanned: ${matchedProduct.name} (x1)'), duration: const Duration(seconds: 1), behavior: SnackBarBehavior.floating),
+        );
+      } else {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Out of stock: ${matchedProduct.name}'), backgroundColor: Colors.red.shade700, duration: const Duration(seconds: 2), behavior: SnackBarBehavior.floating),
+        );
+      }
+      
+      // Instantly wipe the field for the next scanner stroke
+      setState(() => _searchQuery = '');
+      _searchController.clear();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +135,8 @@ class _POSScreenState extends State<POSScreen> {
       child: Column(
         children: [
           TextField(
-            onChanged: (val) => setState(() => _searchQuery = val),
+            controller: _searchController,
+            onChanged: _onSearchChanged,
             decoration: InputDecoration(
               hintText: l10n.translate('search'),
               prefixIcon: const Icon(Icons.search),
