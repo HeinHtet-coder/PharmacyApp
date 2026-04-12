@@ -11,6 +11,7 @@ class AuthProvider with ChangeNotifier {
 
   Staff? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
+  bool get isAdmin => _currentUser?.role == 'Admin';
 
   void updateStaffProvider(StaffProvider staffProvider) {
     _staffProvider = staffProvider;

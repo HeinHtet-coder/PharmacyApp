@@ -183,11 +183,15 @@ class _ProductListScreenState extends State<ProductListScreen> {
 
   void _showProductDialog(BuildContext context, List<Category> categories, {Product? product}) {
     final l10n = AppLocalizations.of(context)!;
+    final authProvider = context.read<AuthProvider>();
+    final isAdmin = authProvider.isAdmin;
+    
     final nameController = TextEditingController(text: product?.name ?? '');
     final priceController = TextEditingController(text: product?.price.toString() ?? '');
     final stockController = TextEditingController(text: product?.stockQuantity.toString() ?? '');
     final descController = TextEditingController(text: product?.description ?? '');
     final barcodeController = TextEditingController(text: product?.barcode ?? '');
+    final costPriceController = TextEditingController(text: product?.costPrice?.toString() ?? '');
     String selectedCatId = product?.categoryId ?? categories.first.id;
     String? capturedImagePath = product?.imagePath;
     final isEditing = product != null;
@@ -276,7 +280,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 ),
                 const SizedBox(height: 16),
                 
-                // Price and Stock row (with Wrap for responsiveness)
+                // Price, Cost & Stock row (with Wrap for responsiveness)
                 Wrap(
                   spacing: 12,
                   runSpacing: 16,
@@ -289,6 +293,15 @@ class _ProductListScreenState extends State<ProductListScreen> {
                         decoration: InputDecoration(labelText: l10n.translate('price'), prefixIcon: const Icon(Icons.attach_money)),
                       ),
                     ),
+                    if (isAdmin)
+                      SizedBox(
+                        width: 160,
+                        child: TextField(
+                          controller: costPriceController,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'Buying Price (Cost)', prefixIcon: Icon(Icons.price_change_outlined)),
+                        ),
+                      ),
                     SizedBox(
                       width: 160,
                       child: TextField(
@@ -312,11 +325,17 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 final stock = int.tryParse(stockController.text) ?? 0;
                 final desc = descController.text.trim();
                 final barcode = barcodeController.text.trim();
+                
+                // Only use controller value if Admin, otherwise preserve existing if editing
+                final costPrice = isAdmin 
+                    ? double.tryParse(costPriceController.text) 
+                    : (isEditing ? product.costPrice : null);
+                    
                 final provider = ctx.read<ProductProvider>();
                 if (isEditing) {
-                  provider.updateProduct(product.id, selectedCatId, name, price, stock, imagePath: capturedImagePath, description: desc, barcode: barcode.isEmpty ? null : barcode);
+                  provider.updateProduct(product.id, selectedCatId, name, price, stock, imagePath: capturedImagePath, description: desc, barcode: barcode.isEmpty ? null : barcode, costPrice: costPrice);
                 } else {
-                  provider.addProduct(selectedCatId, name, price, stock, imagePath: capturedImagePath, description: desc, barcode: barcode.isEmpty ? null : barcode);
+                  provider.addProduct(selectedCatId, name, price, stock, imagePath: capturedImagePath, description: desc, barcode: barcode.isEmpty ? null : barcode, costPrice: costPrice);
                 }
                 Navigator.pop(ctx);
               },

@@ -21,13 +21,14 @@ class OrderItemAdapter extends TypeAdapter<OrderItem> {
       productName: fields[1] as String,
       price: fields[2] as double,
       quantity: fields[3] as int,
+      costPrice: fields[4] as double?,
     );
   }
 
   @override
   void write(BinaryWriter writer, OrderItem obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.productId)
       ..writeByte(1)
@@ -35,7 +36,9 @@ class OrderItemAdapter extends TypeAdapter<OrderItem> {
       ..writeByte(2)
       ..write(obj.price)
       ..writeByte(3)
-      ..write(obj.quantity);
+      ..write(obj.quantity)
+      ..writeByte(4)
+      ..write(obj.costPrice);
   }
 
   @override

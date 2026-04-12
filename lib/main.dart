@@ -5,10 +5,10 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
-import 'models/category.dart';
-import 'models/product.dart';
-import 'models/staff.dart';
-import 'models/order.dart';
+import 'models/category.dart' as models;
+import 'models/product.dart' as models;
+import 'models/staff.dart' as models;
+import 'models/order.dart' as models;
 
 import 'providers/category_provider.dart';
 import 'providers/product_provider.dart';
@@ -23,57 +23,41 @@ import 'utils/router.dart';
 import 'utils/app_localizations.dart';
 
 import 'package:firebase_core/firebase_core.dart';
-import 'models/license.dart';
+import 'models/license.dart' as models;
 import 'providers/license_provider.dart';
 import 'firebase_options.dart';
 
-import 'services/notification_service.dart';
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  print('DEBUG: App starting...');
+  
+  // NotificationService removed to resolve build issues. 
+  // In-app alerts should be handled by providers.
   
   try {
-    if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
-      print('DEBUG: Initializing Notifications (Mobile)...');
-      await NotificationService.instance.initialize();
-      print('DEBUG: Notifications initialized.');
-    } else {
-      print('DEBUG: Skipping Notifications on this platform.');
-    }
-  } catch (e) {
-    print('DEBUG: Notification initialization failed: $e');
-  }
-  
-  try {
-    print('DEBUG: Initializing Firebase...');
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    print('DEBUG: Firebase initialized.');
-  } catch (e, stack) {
-    print('DEBUG: Firebase initialization failed: $e\n$stack');
+  } catch (e) {
+    debugPrint('Firebase initialization failed: $e');
   }
 
-  print('DEBUG: Initializing Hive...');
   await Hive.initFlutter();
-  Hive.registerAdapter(CategoryAdapter());
-  Hive.registerAdapter(ProductAdapter());
-  Hive.registerAdapter(StaffAdapter());
-  Hive.registerAdapter(OrderItemAdapter());
-  Hive.registerAdapter(OrderAdapter());
-  Hive.registerAdapter(LicenseAdapter());
+  Hive.registerAdapter(models.CategoryAdapter());
+  Hive.registerAdapter(models.ProductAdapter());
+  Hive.registerAdapter(models.StaffAdapter());
+  Hive.registerAdapter(models.OrderItemAdapter());
+  Hive.registerAdapter(models.OrderAdapter());
+  Hive.registerAdapter(models.LicenseAdapter());
 
-  print('DEBUG: Opening Hive boxes...');
-  await Hive.openBox<Category>('categories');
-  await Hive.openBox<Product>('products');
-  await Hive.openBox<Staff>('staff');
-  await Hive.openBox<Order>('orders');
-  await Hive.openBox<License>('license');
+  await Hive.openBox<models.Category>('categories');
+  await Hive.openBox<models.Product>('products');
+  await Hive.openBox<models.Staff>('staff');
+  await Hive.openBox<models.Order>('orders');
+  await Hive.openBox<models.License>('license');
   await Hive.openBox('settings');
-  print('DEBUG: Boxes opened.');
 
-  print('DEBUG: Launching UI...');
   runApp(
     MultiProvider(
       providers: [

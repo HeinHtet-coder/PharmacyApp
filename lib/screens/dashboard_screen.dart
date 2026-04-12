@@ -129,30 +129,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  l10n.translate('sales_overview'),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    l10n.translate('sales_overview'),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
                     color: colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: DropdownButton<int>(
-                    value: _selectedFilterDays,
-                    underline: const SizedBox(),
-                    icon: const Icon(Icons.calendar_today, size: 16),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                    items: const [
-                      DropdownMenuItem(value: 0, child: Text('All Time')),
-                      DropdownMenuItem(value: 1, child: Text('Today')),
-                      DropdownMenuItem(value: 7, child: Text('Last 7 Days')),
-                      DropdownMenuItem(value: 30, child: Text('Last 30 Days')),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedFilterDays = val);
-                    },
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: _selectedFilterDays,
+                      icon: const Icon(Icons.calendar_today, size: 14),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(value: 0, child: Text('All Time')),
+                        DropdownMenuItem(value: 1, child: Text('Today')),
+                        DropdownMenuItem(value: 7, child: Text('Last 7 Days')),
+                        DropdownMenuItem(value: 30, child: Text('Last 30 Days')),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setState(() => _selectedFilterDays = val);
+                      },
+                    ),
                   ),
                 ),
               ],
@@ -183,6 +189,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   icon: Icons.inventory_2_outlined,
                   color: Colors.orange,
                 ),
+                if (authProvider.isAdmin)
+                  _buildStatCard(
+                    context,
+                    title: 'Profit',
+                    value: '\$${orderProvider.getFilteredProfit(_selectedFilterDays).toStringAsFixed(0)}',
+                    icon: Icons.trending_up_rounded,
+                    color: Colors.green,
+                  ),
               ],
             ),
             const SizedBox(height: 32),

@@ -28,6 +28,9 @@ class Product extends HiveObject {
   @HiveField(7)
   String? barcode;
 
+  @HiveField(8)
+  double? costPrice;
+
   Product({
     required this.id,
     required this.categoryId,
@@ -37,5 +40,6 @@ class Product extends HiveObject {
     this.imagePath,
     this.description = '',
     this.barcode,
+    this.costPrice,
   });
 }

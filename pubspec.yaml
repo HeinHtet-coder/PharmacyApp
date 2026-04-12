@@ -54,7 +54,10 @@ dependencies:
   firebase_core: ^4.6.0
   cloud_firestore: ^6.2.0
   device_info_plus: ^12.3.0
-  flutter_local_notifications: ^21.0.0
+  http: ^1.6.0
+  # Removed flutter_local_notifications to resolve build issues
+  # and replacing with in-app alerts
+  # flutter_local_notifications: ^16.3.3
 
 dev_dependencies:
   flutter_test:

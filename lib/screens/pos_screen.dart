@@ -242,7 +242,7 @@ class _POSScreenState extends State<POSScreen> {
     final total = cart.totalAmount;
 
     try {
-      await orderProvider.createOrder(staffId, items, total);
+      final lowStockProducts = await orderProvider.createOrder(staffId, items, total);
       cart.clear();
 
       if (context.mounted) {
@@ -267,6 +267,10 @@ class _POSScreenState extends State<POSScreen> {
             ),
           ),
         );
+
+        if (lowStockProducts.isNotEmpty) {
+          _showLowStockAlert(context, lowStockProducts, l10n);
+        }
       }
     } catch (e) {
       if (context.mounted) {
@@ -279,6 +283,40 @@ class _POSScreenState extends State<POSScreen> {
         );
       }
     }
+  }
+
+  void _showLowStockAlert(BuildContext context, List<String> products, AppLocalizations l10n) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 48),
+        title: const Text('Low Stock Alert'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('The following items are running low on stock (below 10):'),
+            const SizedBox(height: 12),
+            ...products.map((p) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.circle, size: 8, color: Colors.orange),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(p, style: const TextStyle(fontWeight: FontWeight.bold))),
+                ],
+              ),
+            )),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Acknowledge'),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -3,7 +3,6 @@ import 'package:hive/hive.dart';
 import 'package:uuid/uuid.dart';
 import '../models/order.dart';
 import '../models/category.dart';
-import '../services/notification_service.dart';
 import 'product_provider.dart';
 
 class OrderProvider with ChangeNotifier {
@@ -14,7 +13,7 @@ class OrderProvider with ChangeNotifier {
 
   List<Order> get orders => _orderBox.values.toList()..sort((a, b) => b.date.compareTo(a.date));
 
-  Future<void> createOrder(String staffId, List<OrderItem> items, double total) async {
+  Future<List<String>> createOrder(String staffId, List<OrderItem> items, double total) async {
     // 1. Final Stock Validation
     for (final item in items) {
       final product = productProvider.products.where((p) => p.id == item.productId).firstOrNull;
@@ -23,15 +22,29 @@ class OrderProvider with ChangeNotifier {
       }
     }
 
+    // Snapshot costPrice from products into OrderItems before saving
+    final enrichedItems = items.map((item) {
+      final product = productProvider.products.where((p) => p.id == item.productId).firstOrNull;
+      return OrderItem(
+        productId: item.productId,
+        productName: item.productName,
+        price: item.price,
+        quantity: item.quantity,
+        costPrice: product?.costPrice,
+      );
+    }).toList();
+
     final order = Order(
       id: const Uuid().v4(),
       date: DateTime.now(),
       staffId: staffId,
-      items: items,
+      items: enrichedItems,
       totalAmount: total,
     );
 
     await _orderBox.put(order.id, order);
+
+    final List<String> lowStockProducts = [];
 
     // 2. Deduct stock for each product
     for (final item in items) {
@@ -48,10 +61,11 @@ class OrderProvider with ChangeNotifier {
           imagePath: product.imagePath,
           description: product.description ?? '',
           barcode: product.barcode,
+          costPrice: product.costPrice,
         );
 
         if (newStock < 10) {
-          NotificationService.instance.showLowStockWarning(product.name, newStock);
+          lowStockProducts.add(product.name);
         }
       } catch (e) {
         // Handle unexpected missing product
@@ -59,6 +73,7 @@ class OrderProvider with ChangeNotifier {
     }
 
     notifyListeners();
+    return lowStockProducts;
   }
 
   Future<void> deleteOrder(String orderId) async {
@@ -78,6 +93,7 @@ class OrderProvider with ChangeNotifier {
           imagePath: product.imagePath,
           description: product.description ?? '',
           barcode: product.barcode,
+          costPrice: product.costPrice,
         );
       } catch (_) {}
     }
@@ -88,10 +104,25 @@ class OrderProvider with ChangeNotifier {
 
   // Analytics Helpers
   double get totalSales => _orderBox.values.fold(0, (sum, order) => sum + order.totalAmount);
+
+  double get totalProfit => _orderBox.values.fold(
+    0.0,
+    (sum, order) => sum + order.items.fold(0.0, (s, item) => s + item.profit),
+  );
   
   double get todaySales {
     final today = DateTime.now();
     return _orderBox.values.where((o) => _isSameDay(o.date, today)).fold(0, (sum, o) => sum + o.totalAmount);
+  }
+
+  double getFilteredProfit(int days) {
+    final now = DateTime.now();
+    final threshold = days == 0
+        ? DateTime.fromMillisecondsSinceEpoch(0)
+        : DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
+    return _orderBox.values
+        .where((o) => o.date.isAfter(threshold))
+        .fold(0.0, (sum, order) => sum + order.items.fold(0.0, (s, item) => s + item.profit));
   }
 
   Map<String, double> getSalesByCategory(List<Category> categories) {

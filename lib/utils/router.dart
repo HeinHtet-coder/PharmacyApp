@@ -31,11 +31,7 @@ GoRouter createRouter(AuthProvider authProvider, LicenseProvider licenseProvider
         return atLicenseScreen ? null : '/license';
       }
       
-      if (atLicenseScreen && isLicensed) {
-        return '/';
-      }
-
-      // 2. Check Authentication
+            // 2. Check Authentication
       final loggedIn = authProvider.isAuthenticated;
       final loggingIn = state.matchedLocation == '/login';
 

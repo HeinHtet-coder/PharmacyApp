@@ -138,6 +138,9 @@
     - [x] Create `LicenseScreen` for key entry
     - [x] Integrate license check into app startup
     - [x] (User provided) Firebase configuration files
+- [x] Phase 6: Fix Activation Navigation Flow
+    - [x] Update `router.dart` to remove lines 34-36 which forcefully redirected to Dashboard
+    - [x] Verify that successful activation correctly routes the user to the Login screen
 - [x] Fix Layout Pixel Overflows
     - [x] Resolve Product classification horizontal wrapping
     - [x] Resolve Sales History immense price bounds
@@ -147,3 +150,27 @@
     - [x] Sales Analytics & Revenue Charts
     - [x] Barcode Scanning Integration
     - [x] Low Stock Alert Notifications
+- [x] Phase 4: Profit Tracking
+    - [x] Add `costPrice` field to `Product` model (HiveField 8)
+    - [x] Add `costPrice` snapshot to `OrderItem` model (HiveField 4)
+    - [x] Run `build_runner` to regenerate Hive adapters
+    - [x] Update `ProductProvider.addProduct` & `updateProduct` with `costPrice`
+    - [x] Update `OrderProvider.createOrder` to snapshot `costPrice` into `OrderItem`
+    - [x] Add `totalProfit` & `getFilteredProfit(days)` helpers to `OrderProvider`
+    - [x] Add "Buying Price (Cost)" field to product add/edit dialog
+    - [x] Add Profit stat card to DashboardScreen
+    - [x] Remove debug `print()` statements from `main.dart`
+    - [x] `flutter analyze` - verify zero issues
+- [x] Phase 5: Admin-Only Restrictions (Profit/Cost)
+    - [x] Add `isAdmin` getter to `AuthProvider`
+    - [x] Hide Profit stat card on Dashboard for non-admins
+    - [x] Hide "Buying Price (Cost)" field in product dialog for non-admins
+    - [x] Resolve persistent Android build failure (AGP downgrade & desugar library sync)
+    - [x] Fix Windows checkout crash in `NotificationService`
+    - [x] Replace `NotificationService` with Flutter In-App Low Stock Alert
+    - [x] `flutter build apk --debug` - final verification
+    - [x] `flutter analyze` - verify zero issues
+- [x] Final Polish
+    - [x] Fix Pixel Overflow issue with long Myanmar translations in Dashboard ('sales_overview')
+    - [x] Cleaned up obsolete build logs
+    - [x] Refine combobox widths in Dashboard and Product screens (Compact natural width)
