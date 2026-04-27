@@ -146,6 +146,26 @@
     - [x] Resolve Sales History immense price bounds
     - [x] Adjust PDF Print receipt column widths
     - [x] Fix NavigationRail bottom bounds in landscape
+- [x] Phase 10: Final Polish & "Good Ideas" UX
+    - [x] Fix Login combo box background (Solid Dark Glass)
+    - [x] Add Auto-focus to POS search for barcode scanners
+    - [x] Implement Dashboard entry animations
+    - [x] Refine Low-Stock color coding in Product List
+- [x] Phase 11: Style Login Combo Box to White
+    - [x] Update `LoginScreen` dropdown style to match PIN field
+    - [x] Update dropdown item text and role colors for contrast
+    - [x] Final verification in Light and Dark modes
+- [x] Phase 12: Advanced Product Filtering System
+    - [x] Define Enums for Stock and Sorting modes
+    - [x] Implement `_showFilterSheet` UI (Mobile BottomSheet / Windows SidePanel)
+    - [x] Add sorting and stock filtering logic to `ProductListScreen`
+    - [x] Add "Clear All" reset functionality
+    - [x] Verify sorting results and stock badges
+- [x] Phase 13: Dashboard Custom Date Range
+    - [x] Refactor `OrderProvider` to handle `DateTimeRange` filtering
+    - [x] Update `DashboardScreen` state to support custom intervals
+    - [x] Add "Custom Range" option to dropdown with `DateRangePicker`
+    - [x] Final UI/UX verification for data accuracy
 - [x] Phase 3: Advanced Features (Pending Approval)
     - [x] Sales Analytics & Revenue Charts
     - [x] Barcode Scanning Integration
@@ -174,3 +194,25 @@
     - [x] Fix Pixel Overflow issue with long Myanmar translations in Dashboard ('sales_overview')
     - [x] Cleaned up obsolete build logs
     - [x] Refine combobox widths in Dashboard and Product screens (Compact natural width)
+- [x] Phase 7: UI Readability & Text Wrapping
+    - [x] Update `LoginScreen` contrast (icons/text)
+    - [x] Remove `TextOverflow.ellipsis` and enable wrapping in `DashboardScreen`
+    - [x] Remove `TextOverflow.ellipsis` and enable wrapping in `ProductListScreen`
+    - [x] Remove `TextOverflow.ellipsis` and enable wrapping in `CategoryListScreen`
+    - [x] Remove `TextOverflow.ellipsis` and enable wrapping in `StaffListScreen`
+    - [x] Remove `TextOverflow.ellipsis` and enable wrapping in `POSScreen`
+    - [x] Remove `TextOverflow.ellipsis` and enable wrapping in `SalesHistoryScreen`
+- [x] Phase 8: Modern Product Layout (Chips Filter)
+    - [x] Refactor `ProductListScreen` header (Search + Filter Icon)
+    - [x] Implement horizontal scrolling category chips
+    - [x] Update chip selection and filtering logic
+- [x] Phase 9: Revert Login Combo Box Style
+    - [x] Update `LoginScreen` dropdown style to dark/glassy
+    - [x] Clean up `login_screen.dart` code
+    - [x] Final build verification
+- [x] Phase 14: Desktop Layout Label Visibility
+    - [x] Update `NavigationRail` to always show labels underneath the icons.
+- [x] Phase 15: Last Admin Safeguard
+    - [x] Catch exception when removing the last admin in system.
+    - [x] Catch exception when modifying the role of the last admin in system.
+    - [x] Show error popup dialog on screen when this occurs.

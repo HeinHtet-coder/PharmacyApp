@@ -7,9 +7,13 @@ import 'product_provider.dart';
 
 class OrderProvider with ChangeNotifier {
   final Box<Order> _orderBox = Hive.box<Order>('orders');
-  final ProductProvider productProvider;
+  ProductProvider productProvider;
 
   OrderProvider({required this.productProvider});
+
+  void updateProductProvider(ProductProvider newProvider) {
+    productProvider = newProvider;
+  }
 
   List<Order> get orders => _orderBox.values.toList()..sort((a, b) => b.date.compareTo(a.date));
 
@@ -115,39 +119,31 @@ class OrderProvider with ChangeNotifier {
     return _orderBox.values.where((o) => _isSameDay(o.date, today)).fold(0, (sum, o) => sum + o.totalAmount);
   }
 
-  double getFilteredProfit(int days) {
-    final now = DateTime.now();
-    final threshold = days == 0
-        ? DateTime.fromMillisecondsSinceEpoch(0)
-        : DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
+  double getFilteredProfit({int? days, DateTimeRange? range}) {
+    final threshold = _getThresholdFromOptions(days: days, range: range);
     return _orderBox.values
-        .where((o) => o.date.isAfter(threshold))
+        .where((o) => _isInRange(o.date, threshold))
         .fold(0.0, (sum, order) => sum + order.items.fold(0.0, (s, item) => s + item.profit));
   }
 
   Map<String, double> getSalesByCategory(List<Category> categories) {
-    return getFilteredSalesByCategory(categories, 0); // Default to all time to maintain compatibility
+    return getFilteredSalesByCategory(categories, days: 0); 
   }
 
-  double getFilteredSales(int days) {
-    if (days == 0) return totalSales;
-    final now = DateTime.now();
-    final threshold = DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
-    return _orderBox.values.where((o) => o.date.isAfter(threshold)).fold(0, (sum, o) => sum + o.totalAmount);
+  double getFilteredSales({int? days, DateTimeRange? range}) {
+    final threshold = _getThresholdFromOptions(days: days, range: range);
+    return _orderBox.values.where((o) => _isInRange(o.date, threshold)).fold(0, (sum, o) => sum + o.totalAmount);
   }
 
-  Map<String, double> getFilteredSalesByCategory(List<Category> categories, int days) {
+  Map<String, double> getFilteredSalesByCategory(List<Category> categories, {int? days, DateTimeRange? range}) {
     final Map<String, double> data = {};
     for (final cat in categories) {
       data[cat.name] = 0.0;
     }
 
-    final now = DateTime.now();
-    final threshold = days == 0 
-        ? DateTime.fromMillisecondsSinceEpoch(0) 
-        : DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
+    final threshold = _getThresholdFromOptions(days: days, range: range);
 
-    for (final order in _orderBox.values.where((o) => o.date.isAfter(threshold))) {
+    for (final order in _orderBox.values.where((o) => _isInRange(o.date, threshold))) {
       for (final item in order.items) {
         final product = productProvider.products.where((p) => p.id == item.productId).firstOrNull;
         if (product != null) {
@@ -159,6 +155,26 @@ class OrderProvider with ChangeNotifier {
       }
     }
     return data;
+  }
+
+  (DateTime start, DateTime end)? _getThresholdFromOptions({int? days, DateTimeRange? range}) {
+    if (range != null) {
+      return (
+        DateTime(range.start.year, range.start.month, range.start.day),
+        DateTime(range.end.year, range.end.month, range.end.day, 23, 59, 59),
+      );
+    }
+    if (days == null || days == 0) return null; // All Time
+
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
+    return (start, DateTime(now.year, now.month, now.day, 23, 59, 59));
+  }
+
+  bool _isInRange(DateTime date, (DateTime start, DateTime end)? threshold) {
+    if (threshold == null) return true; // All Time
+    return date.isAfter(threshold.$1.subtract(const Duration(seconds: 1))) && 
+           date.isBefore(threshold.$2.add(const Duration(seconds: 1)));
   }
 
   Map<DateTime, double> getDailySalesForLast7Days() {

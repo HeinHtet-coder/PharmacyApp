@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/staff_provider.dart';
+import '../providers/theme_provider.dart';
+import '../providers/locale_provider.dart';
 import '../models/staff.dart';
 import '../utils/app_localizations.dart';
 
@@ -99,6 +101,26 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             child: _buildBlurCircle(280, Colors.white.withValues(alpha: 0.08)),
           ),
 
+          // Settings Button
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 16,
+            right: 16,
+            child: FadeTransition(
+              opacity: _fadeAnim,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.05),
+                  shape: BoxShape.circle,
+                ),
+                child: IconButton(
+                  icon: Icon(Icons.palette_outlined, color: isDark ? Colors.white : colorScheme.primary),
+                  onPressed: () => _showSettingsSheet(context),
+                  tooltip: l10n.translate('settings'),
+                ),
+              ),
+            ),
+          ),
+
           // Center content
           Center(
             child: FadeTransition(
@@ -114,10 +136,12 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                       child: Container(
                         padding: const EdgeInsets.all(32),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: isDark ? 0.08 : 0.18),
+                          color: isDark 
+                              ? Colors.black.withValues(alpha: 0.4) 
+                              : Colors.white.withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.3),
+                            color: isDark ? Colors.white24 : colorScheme.primary.withValues(alpha: 0.2),
                             width: 1.5,
                           ),
                         ),
@@ -143,13 +167,17 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                             Text(
                               'Pharmacy POS',
                               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 0.5,
+                                color: isDark ? Colors.white : colorScheme.onSurface,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.5,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               staffList.isEmpty ? l10n.translate('create_first_admin') : l10n.translate('sign_in_to_continue'),
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: isDark ? Colors.white70 : colorScheme.onSurface.withValues(alpha: 0.8),
+                              ),
                             ),
                             const SizedBox(height: 32),
 
@@ -182,7 +210,13 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                     children: [
                                       const Icon(Icons.error_outline, color: Colors.red, size: 18),
                                       const SizedBox(width: 8),
-                                      Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
+                                      Expanded(
+                                        child: Text(
+                                          _errorMessage!, 
+                                          style: const TextStyle(color: Colors.red, fontSize: 13),
+                                          softWrap: true,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -219,27 +253,166 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     );
   }
 
+  void _showSettingsSheet(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final themeProvider = context.read<ThemeProvider>();
+    final localeProvider = context.read<LocaleProvider>();
+    final isDark = themeProvider.isDarkMode;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    final presetColors = [
+      const Color(0xFF00796B), // Teal
+      const Color(0xFF2196F3), // Blue
+      const Color(0xFF3F51B5), // Indigo
+      const Color(0xFF9C27B0), // Purple
+      const Color(0xFFF4511E), // Deep Orange
+      const Color(0xFF43A047), // Green
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1B2838) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40, height: 4,
+                decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(l10n.translate('settings'), style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 24),
+
+            // Language & Theme Mode Toggles
+            Row(
+              children: [
+                Expanded(
+                  child: _buildSettingTile(
+                    l10n.translate('language'),
+                    '${localeProvider.locale.languageCode.toUpperCase()} (${localeProvider.locale.languageCode == 'en' ? 'English' : 'မြန်မာ'})',
+                    Icons.language,
+                    onTap: () => localeProvider.toggleLocale(),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildSettingTile(
+                    l10n.translate('theme'),
+                    isDark ? l10n.translate('dark_mode') : l10n.translate('light_mode'),
+                    isDark ? Icons.dark_mode : Icons.light_mode,
+                    onTap: () => themeProvider.toggleTheme(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Color Selection
+            Text(l10n.translate('select_theme_color'), style: Theme.of(ctx).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 50,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: presetColors.length,
+                itemBuilder: (ctx, index) {
+                  final color = presetColors[index];
+                  final isSelected = themeProvider.seedColor.value == color.value;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: InkWell(
+                      onTap: () => themeProvider.setSeedColor(color),
+                      borderRadius: BorderRadius.circular(25),
+                      child: Container(
+                        width: 50, height: 50,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected ? (isDark ? Colors.white : Colors.black) : Colors.transparent,
+                            width: 3,
+                          ),
+                          boxShadow: [
+                            if (isSelected) BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 12, spreadRadius: 2),
+                          ],
+                        ),
+                        child: isSelected ? const Icon(Icons.check, color: Colors.white) : null,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingTile(String title, String value, IconData icon, {required VoidCallback onTap}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white.withValues(alpha: 0.05) : colorScheme.primary.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isDark ? Colors.white10 : colorScheme.primary.withValues(alpha: 0.1)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: colorScheme.primary),
+            const SizedBox(height: 12),
+            Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+            const SizedBox(height: 4),
+            Text(value, style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : colorScheme.primary, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBlurCircle(double size, Color color) {
     return Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: color));
   }
 
   Widget _buildGlassDropdown(BuildContext context, List<Staff> staffList) {
     final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: isDark ? Colors.white.withValues(alpha: 0.1) : colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+        border: Border.all(color: isDark ? Colors.white24 : colorScheme.outlineVariant),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<Staff>(
           value: _selectedStaff,
           isExpanded: true,
-          dropdownColor: const Color(0xFF1B2838),
-          hint: Text(l10n.translate('select_staff_member'), style: const TextStyle(color: Colors.white70)),
-          iconEnabledColor: Colors.white70,
-          style: const TextStyle(color: Colors.white, fontSize: 16),
+          dropdownColor: isDark ? const Color(0xFF1B2838) : colorScheme.surface,
+          hint: Text(
+            l10n.translate('select_staff_member'), 
+            style: TextStyle(color: isDark ? Colors.white70 : colorScheme.onSurfaceVariant),
+          ),
+          iconEnabledColor: isDark ? Colors.white70 : colorScheme.primary,
+          style: TextStyle(color: isDark ? Colors.white : colorScheme.onSurface, fontSize: 16),
           items: staffList.map((staff) {
             return DropdownMenuItem<Staff>(
               value: staff,
@@ -248,15 +421,27 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                   CircleAvatar(
                     radius: 14,
                     backgroundColor: _getRoleColor(staff.role).withValues(alpha: 0.7),
-                    child: Text(staff.name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    child: Text(
+                      staff.name[0].toUpperCase(), 
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(staff.name),
-                      Text(l10n.translate(staff.role.toLowerCase()), style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                      Text(
+                        staff.name, 
+                        style: TextStyle(color: isDark ? Colors.white : colorScheme.onSurface),
+                      ),
+                      Text(
+                        l10n.translate(staff.role.toLowerCase()), 
+                        style: TextStyle(
+                          color: isDark ? Colors.white54 : colorScheme.onSurfaceVariant.withValues(alpha: 0.7), 
+                          fontSize: 11,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -270,24 +455,26 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   }
 
   Widget _buildGlassPinField(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: isDark ? Colors.white.withValues(alpha: 0.1) : colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+        border: Border.all(color: isDark ? Colors.white24 : colorScheme.outlineVariant),
       ),
       child: TextField(
         controller: _pinController,
         keyboardType: TextInputType.number,
         maxLength: 4,
         obscureText: true,
-        style: const TextStyle(color: Colors.white, letterSpacing: 8, fontSize: 20),
+        style: TextStyle(color: isDark ? Colors.white : colorScheme.onSurface, letterSpacing: 8, fontSize: 20),
         decoration: InputDecoration(
           hintText: '••••',
-          hintStyle: const TextStyle(color: Colors.white38, letterSpacing: 8, fontSize: 20),
-          prefixIcon: const Icon(Icons.lock_outline, color: Colors.white70),
+          hintStyle: TextStyle(color: isDark ? Colors.white38 : colorScheme.outlineVariant, letterSpacing: 8, fontSize: 20),
+          prefixIcon: Icon(Icons.lock_outline, color: isDark ? Colors.white70 : colorScheme.primary),
           border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           counterText: '',
         ),
         onChanged: (_) => setState(() => _errorMessage = null),
@@ -348,6 +535,8 @@ class _FirstAdminFormState extends State<_FirstAdminForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -362,7 +551,7 @@ class _FirstAdminFormState extends State<_FirstAdminForm> {
           child: Row(children: [
             const Icon(Icons.info_outline, color: Colors.tealAccent, size: 18),
             const SizedBox(width: 8),
-            Expanded(child: Text(l10n.translate('first_time_setup'), style: const TextStyle(color: Colors.white70, fontSize: 13))),
+            Expanded(child: Text(l10n.translate('first_time_setup'), style: TextStyle(color: isDark ? Colors.white70 : colorScheme.onSurface, fontSize: 13))),
           ]),
         ),
         const SizedBox(height: 20),
@@ -430,9 +619,9 @@ class _GlassTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.1) : Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+        border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? Colors.white24 : Theme.of(context).colorScheme.outlineVariant),
       ),
       child: TextField(
         controller: controller,
@@ -440,12 +629,12 @@ class _GlassTextField extends StatelessWidget {
         maxLength: maxLength,
         autofocus: autofocus,
         keyboardType: obscure ? TextInputType.number : TextInputType.text,
-        style: const TextStyle(color: Colors.white, fontSize: 16),
+        style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Theme.of(context).colorScheme.onSurface, fontSize: 16),
         onSubmitted: onSubmitted,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: Colors.white38),
-          prefixIcon: Icon(icon, color: Colors.white70),
+          hintStyle: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? Colors.white38 : Theme.of(context).colorScheme.outline),
+          prefixIcon: Icon(icon, color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Theme.of(context).colorScheme.primary),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           counterText: '',

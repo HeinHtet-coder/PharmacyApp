@@ -9,13 +9,6 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static AppLocalizations? get instance => _instance;
-  static AppLocalizations? _instance;
-
-  static void setInstance(AppLocalizations instance) {
-    _instance = instance;
-  }
-
   static const Map<String, Map<String, String>> _localizedValues = {
     'en': {
       'dashboard': 'Dashboard',
@@ -36,7 +29,7 @@ class AppLocalizations {
       'stock': 'Stock',
       'price': 'Price',
       'category': 'Category',
-      'sale_completed': 'Sale Completed Successfully!',
+      'sale_completed': 'Sale completed successfully!',
       'sales_history': 'Sales History',
       'search_orders': 'Search orders or staff...',
       'no_orders_found': 'No orders found',
@@ -44,7 +37,7 @@ class AppLocalizations {
       'sales_overview': 'Sales Overview',
       'total_revenue': 'Total Revenue',
       'today_sales': 'Today\'s Sales',
-      'weekly_sales_chart': 'Weekly Sales Analytics',
+      'weekly_sales_chart': 'Weekly Sales Chart',
       'sales_by_category': 'Sales by Category',
       'theme': 'Theme',
       'dark_mode': 'Dark Mode',
@@ -63,17 +56,16 @@ class AppLocalizations {
       'new_category': 'New Category',
       'category_name': 'Category Name',
       'description': 'Description',
-      'no_categories_found': 'No categories yet',
+      'no_categories_found': 'No categories found',
       'tap_to_create_category': 'Tap + to create your first category',
       'delete_confirmation': 'Delete "{name}"? This cannot be undone.',
       'cancel': 'Cancel',
       'save': 'Save',
       'delete': 'Delete',
-      'export_excel': 'Export Excel',
-      'fields_required': 'All fields are required.',
+      'export_excel': 'Export to Excel',
       'staff_and_roles': 'Staff & Roles',
-      'no_staff_yet': 'No staff member yet',
-      'tap_to_add_staff': 'Tap + to add a staff member',
+      'no_staff_yet': 'No staff members yet',
+      'tap_to_add_staff': 'Tap + to add your first staff member',
       'add_staff': 'Add Staff',
       'edit_staff': 'Edit Staff',
       'new_staff_member': 'New Staff Member',
@@ -81,25 +73,41 @@ class AppLocalizations {
       'role': 'Role',
       'login_pin': '4-Digit Login PIN',
       'remove_staff': 'Remove Staff',
-      'remove_confirmation': 'Remove "{name}" from the system?',
+      'remove_confirmation': 'Are you sure you want to remove "{name}"?',
       'admin': 'Admin',
       'pharmacist': 'Pharmacist',
       'cashier': 'Cashier',
       'sign_in': 'Sign In',
       'sign_in_to_continue': 'Sign in to continue',
       'select_staff_member': 'Select Staff Member',
-      'enter_pin': 'Enter your 4-digit PIN',
-      'first_time_setup': 'First-time setup — Create your Admin account below.',
-      'create_first_admin': 'Create your first admin account',
-      'full_name_hint': 'Your Full Name',
-      'choose_pin_hint': 'Choose a 4-Digit PIN',
-      'confirm_pin_hint': 'Confirm PIN',
+      'enter_pin': 'Enter 4-digit PIN',
+      'first_time_setup': 'First Time Setup - Create Admin',
+      'create_first_admin': 'Create your first Admin account',
+      'full_name_hint': 'Full Name',
+      'choose_pin_hint': 'Choose 4-digit PIN',
+      'confirm_pin_hint': 'Confirm 4-digit PIN',
       'pins_do_not_match': 'PINs do not match',
       'create_admin_sign_in': 'Create Admin & Sign In',
       'error_select_staff': 'Please select a staff member.',
       'error_pin_length': 'PIN must be exactly 4 digits.',
       'error_incorrect_pin': 'Incorrect PIN. Please try again.',
       'error_user_not_found': 'User not found.',
+      'category_has_products': 'This category has products. Move them to another category or delete them manually first.',
+      'custom_range': 'Custom Range...',
+      'all_time': 'All Time',
+      'today': 'Today',
+      'last_7_days': 'Last 7 Days',
+      'last_30_days': 'Last 30 Days',
+      'low_stock_alert': 'Low Stock Alert',
+      'in_stock': 'In Stock',
+      'out_of_stock': 'Out of Stock',
+      'logout_confirmation': 'Are you sure you want to logout?',
+      'select_theme_color': 'Select Theme Color',
+      'currently_used_you': 'Currently Used (You)',
+      'error': 'Error',
+      'error_last_admin': 'You cannot remove or change the role of the last Admin account.',
+      'buying_price': 'Buying Price (Cost)',
+      'barcode_optional': 'Barcode (Optional)',
     },
     'my': {
       'dashboard': 'ပင်မစာမျက်နှာ',
@@ -122,7 +130,7 @@ class AppLocalizations {
       'category': 'အမျိုးအစား',
       'sale_completed': 'အရောင်းအောင်မြင်စွာ ပြီးဆုံးပါပြီ။',
       'sales_history': 'အရောင်းမှတ်တမ်း',
-      'search_orders': 'အော်ဒါ သို့မဟုတ် ဝန်ထမ်းရှာရန်...',
+      'search_orders': 'အော်ဒါ သိုမဟုတ် ဝန်ထမ်းရှာရန်...',
       'no_orders_found': 'အော်ဒါမှတ်တမ်း မရှိသေးပါ',
       'items': 'ခု',
       'sales_overview': 'အရောင်းအချက်အလက်များ',
@@ -141,7 +149,7 @@ class AppLocalizations {
       'product_name': 'ကုန်ပစ္စည်းအမည်',
       'all': 'အားလုံး',
       'search_products': 'ကုန်ပစ္စည်းရှာဖွေရန်...',
-      'no_products_found': 'ကုန်ပစ္စည်းရှာမတွေ့ပါ',
+      'no_products_found': 'ရှာဖွေမှုရလဒ် မရှိပါ',
       'add_category': 'အမျိုးအစားအသစ်ထည့်ရန်',
       'edit_category': 'အမျိုးအစားပြင်ရန်',
       'new_category': 'အမျိုးအစားအသစ်',
@@ -183,6 +191,22 @@ class AppLocalizations {
       'error_pin_length': 'PIN နံပါတ် ဂဏန်း ၄ လုံး ဖြစ်ရပါမည်',
       'error_incorrect_pin': 'PIN နံပါတ် မှားယွင်းနေပါသည်။ ပြန်ကြိုးစားကြည့်ပါ။',
       'error_user_not_found': 'အသုံးပြုသူ ရှာမတွေ့ပါ။',
+      'category_has_products': 'ဤအမျိုးအစားတွင် ကုန်ပစ္စည်းများရှိနေပါသည်။ အခြားအမျိုးအစားသို့ အရင်ပြောင်းပါ သို့မဟုတ် ကုန်ပစ္စည်းများကို အရင်ဖျက်ပါ။',
+      'custom_range': 'ရက်စွဲရွေးချယ်မည်...',
+      'all_time': 'အချိန်အားလုံး',
+      'today': 'ယနေ့',
+      'last_7_days': 'လွန်ခဲ့သော ၇ ရက်',
+      'last_30_days': 'လွန်ခဲ့သော ရက် ၃၀',
+      'low_stock_alert': 'လက်ကျန်နည်းနေသော သတိပေးချက်',
+      'in_stock': 'ပစ္စည်းရှိသည်',
+      'out_of_stock': 'ပစ္စည်းပြတ်နေသည်',
+      'logout_confirmation': 'အကောင့်ထွက်မှာ သေချာပါသလား?',
+      'select_theme_color': 'အပြင်အဆင် အရောင်ရွေးချယ်ပါ',
+      'currently_used_you': 'လက်ရှိအသုံးပြုနေသူ (သင်)',
+      'error': 'အမှား',
+      'error_last_admin': 'နောက်ဆုံးကျန်နေသော မန်နေဂျာအကောင့်ကို ဖယ်ရှားခြင်း သို့မဟုတ် ပြင်ဆင်ခြင်း မပြုလုပ်နိုင်ပါ။',
+      'buying_price': 'ဝယ်ဈေး (ကုန်ကျစရိတ်)',
+      'barcode_optional': 'ဘားကုဒ် (ရွေးချယ်နိုင်)',
     },
   };
 
@@ -198,11 +222,8 @@ class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   bool isSupported(Locale locale) => ['en', 'my'].contains(locale.languageCode);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async {
-    final localizations = AppLocalizations(locale);
-    AppLocalizations.setInstance(localizations);
-    return localizations;
-  }
+  Future<AppLocalizations> load(Locale locale) =>
+      Future.value(AppLocalizations(locale));
 
   @override
   bool shouldReload(AppLocalizationsDelegate old) => false;

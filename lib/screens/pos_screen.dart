@@ -137,6 +137,7 @@ class _POSScreenState extends State<POSScreen> {
           TextField(
             controller: _searchController,
             onChanged: _onSearchChanged,
+            autofocus: false,
             decoration: InputDecoration(
               hintText: l10n.translate('search'),
               prefixIcon: const Icon(Icons.search),
@@ -171,13 +172,17 @@ class _POSScreenState extends State<POSScreen> {
 
   Widget _buildProductGrid(BuildContext context, AppLocalizations l10n) {
     final products = context.watch<ProductProvider>().products.where((p) {
-      final matchesSearch = p.name.toLowerCase().contains(_searchQuery.toLowerCase());
+      final query = _searchQuery.toLowerCase();
+      final matchesName = p.name.toLowerCase().contains(query);
+      final matchesDescription = p.description?.toLowerCase().contains(query) ?? false;
+      final matchesSearch = matchesName || matchesDescription;
+      
       final matchesCategory = _selectedCategoryId == null || p.categoryId == _selectedCategoryId;
       return matchesSearch && matchesCategory && p.stockQuantity > 0;
     }).toList();
 
     if (products.isEmpty) {
-      return Center(child: Text('${l10n.translate('products')} not found'));
+      return Center(child: Text(l10n.translate('no_products_found')));
     }
 
     return GridView.builder(
@@ -216,7 +221,7 @@ class _POSScreenState extends State<POSScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.translate('logout')),
-        content: const Text('Are you sure you want to logout?'),
+        content: Text(l10n.translate('logout_confirmation')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.translate('cancel'))),
           FilledButton(
@@ -290,12 +295,14 @@ class _POSScreenState extends State<POSScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 48),
-        title: const Text('Low Stock Alert'),
+        title: Text(l10n.translate('low_stock_alert')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('The following items are running low on stock (below 10):'),
+            Text(l10n.locale.languageCode == 'my' 
+              ? 'အောက်ပါကုန်ပစ္စည်းများသည် လက်ကျန်နည်းနေပါသည် (၁၀ ခုအောက်):' 
+              : 'The following items are running low on stock (below 10):'),
             const SizedBox(height: 12),
             ...products.map((p) => Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -312,7 +319,7 @@ class _POSScreenState extends State<POSScreen> {
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Acknowledge'),
+            child: Text(l10n.locale.languageCode == 'my' ? 'သိပြီ' : 'Acknowledge'),
           ),
         ],
       ),
@@ -382,8 +389,6 @@ class _ProductCard extends StatelessWidget {
                   Text(
                     product.name,
                     style: const TextStyle(fontWeight: FontWeight.bold),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text('\$${product.price.toStringAsFixed(2)}', style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold)),

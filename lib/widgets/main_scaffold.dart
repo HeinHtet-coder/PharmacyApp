@@ -61,7 +61,7 @@ class MainScaffold extends StatelessWidget {
                     child: NavigationRail(
                       selectedIndex: currentIndex,
                       onDestinationSelected: (int index) => _onItemTapped(index, context, isAdmin),
-                      labelType: isShort ? NavigationRailLabelType.none : NavigationRailLabelType.selected,
+                      labelType: NavigationRailLabelType.all,
                       extended: false,
                       leading: Column(
                         children: [
@@ -239,9 +239,9 @@ class MainScaffold extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.translate('logout')),
-        content: const Text('Are you sure you want to sign out?'),
+        content: Text(l10n.translate('logout_confirmation')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.translate('cancel'))),
           FilledButton(
             onPressed: () {
               Navigator.pop(ctx);

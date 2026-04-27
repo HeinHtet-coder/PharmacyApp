@@ -11,6 +11,9 @@ import '../utils/app_localizations.dart';
 import '../models/category.dart';
 import '../models/product.dart';
 
+enum StockFilter { all, inStock, outOfStock }
+enum SortMode { none, priceLowToHigh, priceHighToLow }
+
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
 
@@ -22,6 +25,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
   String? _selectedCategoryId;
   String _searchQuery = '';
   final _searchController = TextEditingController();
+  StockFilter _stockFilter = StockFilter.all;
+  SortMode _sortMode = SortMode.none;
 
   @override
   void dispose() {
@@ -45,7 +50,26 @@ class _ProductListScreenState extends State<ProductListScreen> {
         : productProvider.getProductsByCategory(_selectedCategoryId!);
 
     if (_searchQuery.isNotEmpty) {
-      products = products.where((p) => p.name.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+      final query = _searchQuery.toLowerCase();
+      products = products.where((p) {
+        final matchesName = p.name.toLowerCase().contains(query);
+        final matchesDescription = p.description?.toLowerCase().contains(query) ?? false;
+        return matchesName || matchesDescription;
+      }).toList();
+    }
+
+    // Apply Stock Filter
+    if (_stockFilter == StockFilter.inStock) {
+      products = products.where((p) => p.stockQuantity > 0).toList();
+    } else if (_stockFilter == StockFilter.outOfStock) {
+      products = products.where((p) => p.stockQuantity == 0).toList();
+    }
+
+    // Apply Sorting
+    if (_sortMode == SortMode.priceLowToHigh) {
+      products.sort((a, b) => a.price.compareTo(b.price));
+    } else if (_sortMode == SortMode.priceHighToLow) {
+      products.sort((a, b) => b.price.compareTo(a.price));
     }
 
     return Scaffold(
@@ -90,30 +114,55 @@ class _ProductListScreenState extends State<ProductListScreen> {
                     onChanged: (val) => setState(() => _searchQuery = val),
                   ),
                 ),
-                if (categories.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String?>(
-                        value: _selectedCategoryId,
-                        hint: Text(l10n.translate('all')),
-                        items: [
-                          DropdownMenuItem<String?>(value: null, child: Text(l10n.translate('all'))),
-                          ...categories.map((c) => DropdownMenuItem<String?>(value: c.id, child: Text(c.name))),
-                        ],
-                        onChanged: (val) => setState(() => _selectedCategoryId = val),
-                      ),
-                    ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  onPressed: () => _showFilterSheet(context),
+                  icon: Badge(
+                    label: _getActiveFilterCount() > 0 ? Text(_getActiveFilterCount().toString()) : null,
+                    isLabelVisible: _getActiveFilterCount() > 0,
+                    child: const Icon(Icons.filter_list_rounded),
                   ),
-                ],
+                  tooltip: l10n.translate('filter'),
+                ),
               ],
             ),
           ),
+
+          // Horizontal Category Chips
+          if (categories.isNotEmpty)
+            Container(
+              height: 50,
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: categories.length + 1,
+                itemBuilder: (context, index) {
+                  final isAll = index == 0;
+                  final category = isAll ? null : categories[index - 1];
+                  final isSelected = _selectedCategoryId == category?.id;
+
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(isAll ? l10n.translate('all') : category!.name),
+                      selected: isSelected,
+                      onSelected: (selected) {
+                        setState(() {
+                          _selectedCategoryId = isAll ? null : (selected ? category!.id : null);
+                        });
+                      },
+                      showCheckmark: false,
+                      selectedColor: colorScheme.primaryContainer,
+                      labelStyle: TextStyle(
+                        color: isSelected ? colorScheme.onPrimaryContainer : colorScheme.onSurface,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
 
           // Product grid/list
           Expanded(
@@ -179,6 +228,87 @@ class _ProductListScreenState extends State<ProductListScreen> {
             label: Text(l10n.translate('add_product')),
           ),
     );
+  }
+
+  int _getActiveFilterCount() {
+    int count = 0;
+    if (_selectedCategoryId != null) count++;
+    if (_stockFilter != StockFilter.all) count++;
+    if (_sortMode != SortMode.none) count++;
+    return count;
+  }
+
+  void _showFilterSheet(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isMobile = MediaQuery.of(context).size.width <= 900;
+
+    if (isMobile) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (ctx) => DraggableScrollableSheet(
+          initialChildSize: 0.7,
+          maxChildSize: 0.9,
+          minChildSize: 0.5,
+          expand: false,
+          builder: (context, scrollController) => _FilterContent(
+            scrollController: scrollController,
+            initialCategoryId: _selectedCategoryId,
+            initialStockFilter: _stockFilter,
+            initialSortMode: _sortMode,
+            onApply: (cat, stock, sort) {
+              setState(() {
+                _selectedCategoryId = cat;
+                _stockFilter = stock;
+                _sortMode = sort;
+              });
+              Navigator.pop(ctx);
+            },
+          ),
+        ),
+      );
+    } else {
+      // Desktop Side Panel (Right)
+      showGeneralDialog(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'Filter',
+        transitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (ctx, anim1, anim2) {
+          return Align(
+            alignment: Alignment.centerRight,
+            child: Material(
+              elevation: 16,
+              child: Container(
+                width: 380,
+                height: double.infinity,
+                padding: EdgeInsets.zero,
+                child: _FilterContent(
+                  initialCategoryId: _selectedCategoryId,
+                  initialStockFilter: _stockFilter,
+                  initialSortMode: _sortMode,
+                  onApply: (cat, stock, sort) {
+                    setState(() {
+                      _selectedCategoryId = cat;
+                      _stockFilter = stock;
+                      _sortMode = sort;
+                    });
+                    Navigator.pop(ctx);
+                  },
+                ),
+              ),
+            ),
+          );
+        },
+        transitionBuilder: (ctx, anim1, anim2, child) {
+          return SlideTransition(
+            position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(anim1),
+            child: child,
+          );
+        },
+      );
+    }
   }
 
   void _showProductDialog(BuildContext context, List<Category> categories, {Product? product}) {
@@ -260,9 +390,16 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 const SizedBox(height: 24),
                 
                 DropdownButtonFormField<String>(
-                  initialValue: selectedCatId,
-                  decoration: InputDecoration(labelText: l10n.translate('category'), prefixIcon: const Icon(Icons.category_outlined)),
-                  items: categories.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(),
+                  value: selectedCatId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.translate('category'), 
+                    prefixIcon: const Icon(Icons.category_outlined),
+                  ),
+                  items: categories.map((c) => DropdownMenuItem(
+                    value: c.id, 
+                    child: Text(c.name, softWrap: true),
+                  )).toList(),
                   onChanged: (val) { if (val != null) setDialogState(() => selectedCatId = val); },
                 ),
                 const SizedBox(height: 16),
@@ -276,7 +413,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: barcodeController,
-                  decoration: const InputDecoration(labelText: 'Barcode (Optional)', prefixIcon: Icon(Icons.qr_code_scanner)),
+                  decoration: InputDecoration(labelText: l10n.translate('barcode_optional'), prefixIcon: const Icon(Icons.qr_code_scanner)),
                 ),
                 const SizedBox(height: 16),
                 
@@ -299,7 +436,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                         child: TextField(
                           controller: costPriceController,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(labelText: 'Buying Price (Cost)', prefixIcon: Icon(Icons.price_change_outlined)),
+                          decoration: InputDecoration(labelText: l10n.translate('buying_price'), prefixIcon: const Icon(Icons.price_change_outlined)),
                         ),
                       ),
                     SizedBox(
@@ -353,7 +490,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.translate('logout')),
-        content: const Text('Are you sure you want to logout?'),
+        content: Text(l10n.translate('logout_confirmation')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.translate('cancel'))),
           FilledButton(
@@ -481,6 +618,171 @@ class _ProductListScreenState extends State<ProductListScreen> {
   }
 }
 
+class _FilterContent extends StatefulWidget {
+  final ScrollController? scrollController;
+  final String? initialCategoryId;
+  final StockFilter initialStockFilter;
+  final SortMode initialSortMode;
+  final Function(String?, StockFilter, SortMode) onApply;
+
+  const _FilterContent({
+    this.scrollController,
+    required this.initialCategoryId,
+    required this.initialStockFilter,
+    required this.initialSortMode,
+    required this.onApply,
+  });
+
+  @override
+  State<_FilterContent> createState() => _FilterContentState();
+}
+
+class _FilterContentState extends State<_FilterContent> {
+  String? _tempCategoryId;
+  late StockFilter _tempStockFilter;
+  late SortMode _tempSortMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _tempCategoryId = widget.initialCategoryId;
+    _tempStockFilter = widget.initialStockFilter;
+    _tempSortMode = widget.initialSortMode;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final categories = context.watch<CategoryProvider>().categories;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      children: [
+        // Header
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Filter Products',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _tempCategoryId = null;
+                    _tempStockFilter = StockFilter.all;
+                    _tempSortMode = SortMode.none;
+                  });
+                },
+                child: const Text('Clear All'),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        
+        // Scrollable Content
+        Expanded(
+          child: ListView(
+            controller: widget.scrollController,
+            padding: const EdgeInsets.all(20),
+            children: [
+              // Categories
+              _buildSectionTitle(context, 'Category'),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All'),
+                    selected: _tempCategoryId == null,
+                    onSelected: (selected) => setState(() => _tempCategoryId = null),
+                  ),
+                  ...categories.map((cat) => ChoiceChip(
+                    label: Text(cat.name),
+                    selected: _tempCategoryId == cat.id,
+                    onSelected: (selected) => setState(() => _tempCategoryId = selected ? cat.id : null),
+                  )),
+                ],
+              ),
+              const SizedBox(height: 32),
+
+              // Stock Status
+              _buildSectionTitle(context, 'Stock Status'),
+              const SizedBox(height: 12),
+              SegmentedButton<StockFilter>(
+                segments: const [
+                  ButtonSegment(value: StockFilter.all, label: Text('All')),
+                  ButtonSegment(value: StockFilter.inStock, label: Text('In Stock')),
+                  ButtonSegment(value: StockFilter.outOfStock, label: Text('Out of Stock')),
+                ],
+                selected: {_tempStockFilter},
+                onSelectionChanged: (set) => setState(() => _tempStockFilter = set.first),
+              ),
+              const SizedBox(height: 32),
+
+              // Sorting
+              _buildSectionTitle(context, 'Sort By'),
+              const SizedBox(height: 8),
+              RadioListTile<SortMode>(
+                title: const Text('Default (Newest First)'),
+                value: SortMode.none,
+                groupValue: _tempSortMode,
+                onChanged: (val) { if (val != null) setState(() => _tempSortMode = val); },
+                contentPadding: EdgeInsets.zero,
+              ),
+              RadioListTile<SortMode>(
+                title: const Text('Price Low → High'),
+                value: SortMode.priceLowToHigh,
+                groupValue: _tempSortMode,
+                onChanged: (val) { if (val != null) setState(() => _tempSortMode = val); },
+                contentPadding: EdgeInsets.zero,
+              ),
+              RadioListTile<SortMode>(
+                title: const Text('Price High → Low'),
+                value: SortMode.priceHighToLow,
+                groupValue: _tempSortMode,
+                onChanged: (val) { if (val != null) setState(() => _tempSortMode = val); },
+                contentPadding: EdgeInsets.zero,
+              ),
+            ],
+          ),
+        ),
+
+        // Footer Actions
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: FilledButton(
+              onPressed: () => widget.onApply(_tempCategoryId, _tempStockFilter, _tempSortMode),
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              child: const Text('Apply Filters', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionTitle(BuildContext context, String title) {
+    return Text(
+      title,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).colorScheme.primary,
+        letterSpacing: 1.1,
+      ),
+    );
+  }
+}
+
 class _ProductGridCard extends StatelessWidget {
   final Product product;
   final List<Category> categories;
@@ -493,7 +795,6 @@ class _ProductGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final catName = categories.where((c) => c.id == product.categoryId).firstOrNull?.name ?? '—';
-    final isLowStock = product.stockQuantity < 10;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -518,19 +819,34 @@ class _ProductGridCard extends StatelessWidget {
                     Positioned(
                       top: 8,
                       right: 8,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(color: colorScheme.surface.withValues(alpha: 0.8), shape: BoxShape.circle),
-                          child: InkWell(onTap: () => _edit(context), child: Icon(Icons.edit_outlined, size: 16, color: colorScheme.primary)),
-                        ),
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(color: colorScheme.surface.withValues(alpha: 0.8), shape: BoxShape.circle),
-                          child: InkWell(onTap: () => provider.deleteProduct(product.id), child: Icon(Icons.delete_outline, size: 16, color: colorScheme.error)),
-                        ),
-                      ]),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surface.withValues(alpha: 0.8),
+                              shape: BoxShape.circle,
+                            ),
+                            child: InkWell(
+                              onTap: () => _edit(context),
+                              child: Icon(Icons.edit_outlined, size: 16, color: colorScheme.primary),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surface.withValues(alpha: 0.8),
+                              shape: BoxShape.circle,
+                            ),
+                            child: InkWell(
+                              onTap: () => _showDeleteConfirmation(context, product, provider, AppLocalizations.of(context)!), 
+                              child: Icon(Icons.delete_outline, size: 16, color: colorScheme.error),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                 ],
               ),
@@ -546,22 +862,48 @@ class _ProductGridCard extends StatelessWidget {
                     child: Text(catName, style: TextStyle(fontSize: 10, color: colorScheme.onSecondaryContainer, fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(height: 6),
-                  Text(product.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    product.name,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
                       Flexible(
-                        child: Text('\$${product.price.toStringAsFixed(2)}', style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis),
+                        child: Text(
+                          '\$${product.price.toStringAsFixed(2)}', 
+                          style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
                       ),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: isLowStock ? colorScheme.errorContainer : colorScheme.primaryContainer,
+                            color: product.stockQuantity == 0 
+                                ? colorScheme.errorContainer 
+                                : (product.stockQuantity < 10 
+                                    ? Colors.orange.withValues(alpha: 0.2) 
+                                    : colorScheme.primaryContainer),
                             borderRadius: BorderRadius.circular(6),
+                            border: product.stockQuantity < 10 && product.stockQuantity > 0 
+                                ? Border.all(color: Colors.orange.withValues(alpha: 0.5)) 
+                                : null,
                           ),
-                          child: Text('${product.stockQuantity} ${AppLocalizations.of(context)!.translate('stock')}', style: TextStyle(fontSize: 10, color: isLowStock ? colorScheme.onErrorContainer : colorScheme.onPrimaryContainer, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                          child: Text(
+                            product.stockQuantity == 0 
+                                ? AppLocalizations.of(context)!.translate('out_of_stock')
+                                : '${product.stockQuantity} ${AppLocalizations.of(context)!.translate('stock')}', 
+                            style: TextStyle(
+                              fontSize: 10, 
+                              color: product.stockQuantity == 0 
+                                  ? colorScheme.onErrorContainer 
+                                  : (product.stockQuantity < 10 
+                                      ? Colors.orange.shade900 
+                                      : colorScheme.onPrimaryContainer), 
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -593,7 +935,6 @@ class _ProductListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final catName = categories.where((c) => c.id == product.categoryId).firstOrNull?.name ?? '—';
-    final isLowStock = product.stockQuantity < 10;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -617,19 +958,46 @@ class _ProductListCard extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(product.name, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  product.name,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
                 Row(children: [
                   Flexible(
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(6)), 
-                      child: Text(catName, style: TextStyle(fontSize: 10, color: colorScheme.onSecondaryContainer, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                      child: Text(catName, style: TextStyle(fontSize: 10, color: colorScheme.onSecondaryContainer, fontWeight: FontWeight.w600)),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: isLowStock ? colorScheme.errorContainer : colorScheme.primaryContainer, borderRadius: BorderRadius.circular(6)), 
-                      child: Text('${product.stockQuantity} ${AppLocalizations.of(context)!.translate('stock')}', style: TextStyle(fontSize: 10, color: isLowStock ? colorScheme.onErrorContainer : colorScheme.onPrimaryContainer, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), 
+                      decoration: BoxDecoration(
+                        color: product.stockQuantity == 0 
+                            ? colorScheme.errorContainer 
+                            : (product.stockQuantity < 10 
+                                ? Colors.orange.withValues(alpha: 0.2) 
+                                : colorScheme.primaryContainer), 
+                        borderRadius: BorderRadius.circular(6),
+                        border: product.stockQuantity < 10 && product.stockQuantity > 0 
+                            ? Border.all(color: Colors.orange.withValues(alpha: 0.5)) 
+                            : null,
+                      ), 
+                      child: Text(
+                        product.stockQuantity == 0 
+                            ? AppLocalizations.of(context)!.translate('out_of_stock')
+                            : '${product.stockQuantity} ${AppLocalizations.of(context)!.translate('stock')}', 
+                        style: TextStyle(
+                          fontSize: 10, 
+                          color: product.stockQuantity == 0 
+                              ? colorScheme.onErrorContainer 
+                              : (product.stockQuantity < 10 
+                                  ? Colors.orange.shade900 
+                                  : colorScheme.onPrimaryContainer), 
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ]),
@@ -648,21 +1016,71 @@ class _ProductListCard extends StatelessWidget {
   void _showActions(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(4))),
-          const SizedBox(height: 16),
-          Text(product.name, style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 16),
-          ListTile(leading: const Icon(Icons.edit_outlined), title: Text(AppLocalizations.of(ctx)!.translate('edit_product')), onTap: () {
-            Navigator.pop(ctx);
-            context.findAncestorStateOfType<_ProductListScreenState>()?._showProductDialog(context, allCategories, product: product);
-          }),
-          ListTile(leading: Icon(Icons.delete_outline, color: Theme.of(ctx).colorScheme.error), title: Text(AppLocalizations.of(ctx)!.translate('delete'), style: TextStyle(color: Theme.of(ctx).colorScheme.error)), onTap: () { provider.deleteProduct(product.id); Navigator.pop(ctx); }),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              product.name,
+              style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(AppLocalizations.of(ctx)!.translate('edit_product')),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.findAncestorStateOfType<_ProductListScreenState>()?._showProductDialog(context, allCategories, product: product);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_outline, color: Theme.of(ctx).colorScheme.error),
+              title: Text(
+                AppLocalizations.of(ctx)!.translate('delete'),
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showDeleteConfirmation(context, product, provider, AppLocalizations.of(context)!);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+void _showDeleteConfirmation(BuildContext context, Product product, ProductProvider provider, AppLocalizations l10n) {
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.translate('delete')),
+      content: Text(l10n.translate('delete_confirmation').replaceFirst('{name}', product.name)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.translate('cancel'))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+          onPressed: () {
+            provider.deleteProduct(product.id);
+            Navigator.pop(ctx);
+          },
+          child: Text(l10n.translate('delete')),
+        ),
+      ],
+    ),
+  );
 }

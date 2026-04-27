@@ -108,7 +108,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.translate('logout')),
-        content: const Text('Are you sure you want to logout?'),
+        content: Text(l10n.translate('logout_confirmation')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.translate('cancel'))),
           FilledButton(

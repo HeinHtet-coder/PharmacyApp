@@ -4,6 +4,7 @@ import '../providers/category_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/theme_provider.dart';
+import '../providers/product_provider.dart';
 import '../models/category.dart';
 import '../utils/app_localizations.dart';
 
@@ -125,7 +126,7 @@ class CategoryListScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.translate('logout')),
-        content: const Text('Are you sure you want to logout?'),
+        content: Text(l10n.translate('logout_confirmation')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.translate('cancel'))),
           FilledButton(
@@ -198,7 +199,10 @@ class _CategoryCard extends StatelessWidget {
                       Text(category.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                       if (category.description.isNotEmpty) ...[
                         const SizedBox(height: 2),
-                        Text(category.description, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colorScheme.outline), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(
+                          category.description,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colorScheme.outline),
+                        ),
                       ],
                     ],
                   ),
@@ -250,18 +254,24 @@ class _CategoryCard extends StatelessWidget {
 
   void _confirmDelete(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final productProvider = context.read<ProductProvider>();
+    final hasProducts = productProvider.products.any((p) => p.categoryId == category.id);
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.translate('delete')),
-        content: Text(l10n.translate('delete_confirmation').replaceFirst('{name}', category.name)),
+        content: hasProducts 
+            ? Text(l10n.translate('category_has_products'))
+            : Text(l10n.translate('delete_confirmation').replaceFirst('{name}', category.name)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.translate('cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
-            onPressed: () { provider.deleteCategory(category.id); Navigator.pop(ctx); },
-            child: Text(l10n.translate('delete')),
-          ),
+          if (!hasProducts)
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+              onPressed: () { provider.deleteCategory(category.id); Navigator.pop(ctx); },
+              child: Text(l10n.translate('delete')),
+            ),
         ],
       ),
     );
@@ -290,7 +300,7 @@ class _StyledDialog extends StatelessWidget {
           child: Icon(icon, color: colorScheme.onPrimaryContainer),
         ),
         const SizedBox(width: 12),
-        Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+        Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold))),
       ]),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),

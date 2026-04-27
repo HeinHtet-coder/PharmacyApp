@@ -22,6 +22,15 @@ class StaffProvider with ChangeNotifier {
   Future<void> updateStaff(String id, String name, String role, String pin) async {
     try {
       final staff = _staffBox.values.firstWhere((s) => s.id == id);
+      
+      // Prevent changing role from Admin if it's the last Admin
+      if (staff.role == 'Admin' && role != 'Admin') {
+        final adminCount = _staffBox.values.where((s) => s.role == 'Admin').length;
+        if (adminCount <= 1) {
+          throw Exception('error_last_admin');
+        }
+      }
+
       staff.name = name;
       staff.role = role;
       staff.pin = pin;
@@ -33,6 +42,13 @@ class StaffProvider with ChangeNotifier {
   }
 
   Future<void> deleteStaff(String id) async {
+    final staffToDelete = _staffBox.get(id);
+    if (staffToDelete != null && staffToDelete.role == 'Admin') {
+      final adminCount = _staffBox.values.where((s) => s.role == 'Admin').length;
+      if (adminCount <= 1) {
+        throw Exception('error_last_admin');
+      }
+    }
     await _staffBox.delete(id);
     notifyListeners();
   }

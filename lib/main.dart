@@ -1,7 +1,9 @@
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
@@ -43,7 +45,17 @@ void main() async {
     debugPrint('Firebase initialization failed: $e');
   }
 
-  await Hive.initFlutter();
+  // Initialize Hive in platform-specific directories:
+  // Android: Android/data/<package_name>/files  (via getExternalStorageDirectory)
+  // Windows: AppData/Roaming/<package_name>     (via getApplicationSupportDirectory)
+  if (Platform.isAndroid) {
+    final extDir = await getExternalStorageDirectory();
+    Hive.init(extDir!.path);
+  } else {
+    final appDir = await getApplicationSupportDirectory();
+    Hive.init(appDir.path);
+  }
+  
   Hive.registerAdapter(models.CategoryAdapter());
   Hive.registerAdapter(models.ProductAdapter());
   Hive.registerAdapter(models.StaffAdapter());
@@ -78,7 +90,13 @@ void main() async {
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProxyProvider<ProductProvider, OrderProvider>(
           create: (context) => OrderProvider(productProvider: context.read<ProductProvider>()),
-          update: (context, productProvider, previous) => OrderProvider(productProvider: productProvider),
+          update: (context, productProvider, previous) {
+            if (previous != null) {
+              previous.updateProductProvider(productProvider);
+              return previous;
+            }
+            return OrderProvider(productProvider: productProvider);
+          },
         ),
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -166,11 +184,11 @@ class _PharmacyAppState extends State<PharmacyApp> {
     final themeProvider = context.watch<ThemeProvider>();
 
     final lightScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF00796B),
+      seedColor: themeProvider.seedColor,
       brightness: Brightness.light,
     );
     final darkScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF00BFA5),
+      seedColor: themeProvider.seedColor,
       brightness: Brightness.dark,
     );
 

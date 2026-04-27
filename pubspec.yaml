@@ -55,6 +55,7 @@ dependencies:
   cloud_firestore: ^6.2.0
   device_info_plus: ^12.3.0
   http: ^1.6.0
+  hive_ui: ^1.0.14
   # Removed flutter_local_notifications to resolve build issues
   # and replacing with in-app alerts
   # flutter_local_notifications: ^16.3.3

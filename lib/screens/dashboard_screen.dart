@@ -22,7 +22,8 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   bool _exporting = false;
-  int _selectedFilterDays = 0; // 0 = all time, 1 = today, 7 = week, 30 = month
+  int _selectedFilterDays = 0; // 0 = all time, 1 = today, 7 = week, 30 = month, -1 = custom
+  DateTimeRange? _selectedCustomRange;
 
   Future<void> _exportToExcel() async {
 // ... preserving existing method ...
@@ -83,7 +84,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     final categories = categoryProvider.categories;
-    final categorySales = orderProvider.getFilteredSalesByCategory(categories, _selectedFilterDays);
+    final categorySales = orderProvider.getFilteredSalesByCategory(
+      categories, 
+      days: _selectedFilterDays == -1 ? null : _selectedFilterDays,
+      range: _selectedFilterDays == -1 ? _selectedCustomRange : null,
+    );
     final isMobile = MediaQuery.of(context).size.width <= 900;
 
     return Scaffold(
@@ -104,6 +109,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: const Icon(Icons.logout),
             ),
           ],
+          PopupMenuButton<int>(
+            icon: Icon(Icons.calendar_month_outlined, color: colorScheme.primary),
+            tooltip: l10n.translate('custom_range'),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            onSelected: (val) async {
+              if (val == -1) {
+                final picked = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime(2023),
+                  lastDate: DateTime.now(),
+                  initialDateRange: _selectedCustomRange,
+                );
+                if (picked != null) {
+                  setState(() {
+                    _selectedFilterDays = -1;
+                    _selectedCustomRange = picked;
+                  });
+                }
+              } else {
+                setState(() {
+                  _selectedFilterDays = val;
+                  _selectedCustomRange = null;
+                });
+              }
+            },
+            itemBuilder: (ctx) => [
+              PopupMenuItem(value: 0, child: Text(l10n.translate('all_time'))),
+              PopupMenuItem(value: 1, child: Text(l10n.translate('today'))),
+              PopupMenuItem(value: 7, child: Text(l10n.translate('last_7_days'))),
+              PopupMenuItem(value: 30, child: Text(l10n.translate('last_30_days'))),
+              const PopupMenuDivider(),
+              PopupMenuItem(value: -1, child: Text(l10n.translate('custom_range'))),
+            ],
+          ),
           if (!_exporting)
             IconButton(
               onPressed: _exportToExcel,
@@ -126,40 +165,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    l10n.translate('sales_overview'),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Text(
+                  l10n.translate('sales_overview'),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<int>(
-                      value: _selectedFilterDays,
-                      icon: const Icon(Icons.calendar_today, size: 14),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                      items: const [
-                        DropdownMenuItem(value: 0, child: Text('All Time')),
-                        DropdownMenuItem(value: 1, child: Text('Today')),
-                        DropdownMenuItem(value: 7, child: Text('Last 7 Days')),
-                        DropdownMenuItem(value: 30, child: Text('Last 30 Days')),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedFilterDays = val);
-                      },
-                    ),
-                  ),
+                Text(
+                  _selectedFilterDays == -1 
+                    ? (_selectedCustomRange != null 
+                        ? '${DateFormat('MMM d, y').format(_selectedCustomRange!.start)} - ${DateFormat('MMM d, y').format(_selectedCustomRange!.end)}'
+                        : l10n.translate('custom_range'))
+                    : l10n.translate(_selectedFilterDays == 0 ? 'all_time' : (_selectedFilterDays == 1 ? 'today' : (_selectedFilterDays == 7 ? 'last_7_days' : 'last_30_days'))),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colorScheme.secondary),
                 ),
               ],
             ),
@@ -171,7 +190,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 _buildStatCard(
                   context,
                   title: 'Filtered Revenue',
-                  value: '\$${orderProvider.getFilteredSales(_selectedFilterDays).toStringAsFixed(0)}',
+                  value: '\$${orderProvider.getFilteredSales(
+                    days: _selectedFilterDays == -1 ? null : _selectedFilterDays,
+                    range: _selectedFilterDays == -1 ? _selectedCustomRange : null,
+                  ).toStringAsFixed(0)}',
                   icon: Icons.payments_outlined,
                   color: Colors.blue,
                 ),
@@ -193,7 +215,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   _buildStatCard(
                     context,
                     title: 'Profit',
-                    value: '\$${orderProvider.getFilteredProfit(_selectedFilterDays).toStringAsFixed(0)}',
+                    value: '\$${orderProvider.getFilteredProfit(
+                      days: _selectedFilterDays == -1 ? null : _selectedFilterDays,
+                      range: _selectedFilterDays == -1 ? _selectedCustomRange : null,
+                    ).toStringAsFixed(0)}',
                     icon: Icons.trending_up_rounded,
                     color: Colors.green,
                   ),
@@ -285,7 +310,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.translate('logout')),
-        content: const Text('Are you sure you want to logout?'),
+        content: Text(l10n.translate('logout_confirmation')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.translate('cancel'))),
           FilledButton(
@@ -306,40 +331,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required IconData icon,
     required Color color,
   }) {
-    return Container(
-      width: 180,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 20, color: color),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 20 * (1 - value)),
+            child: child,
           ),
-          const SizedBox(height: 16),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: color.withValues(alpha: 0.9),
+        );
+      },
+      child: Container(
+        width: 180,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 20, color: color),
             ),
-          ),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color.withValues(alpha: 0.7),
+            const SizedBox(height: 16),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: color.withValues(alpha: 0.9),
+              ),
             ),
-          ),
-        ],
+            Text(
+              title,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: color.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
