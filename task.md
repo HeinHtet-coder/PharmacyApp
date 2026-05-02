@@ -216,3 +216,12 @@
     - [x] Catch exception when removing the last admin in system.
     - [x] Catch exception when modifying the role of the last admin in system.
     - [x] Show error popup dialog on screen when this occurs.
+- [x] Phase 16: Package Rename
+    - [x] Android `build.gradle.kts`: Update `namespace` and `applicationId`
+    - [x] Android `MainActivity.kt`: Update package and move file to new directory
+    - [x] Android `google-services.json`: Update `package_name`
+    - [x] `lib/firebase_options.dart`: Update `appId` and `iosBundleId`
+    - [x] iOS `project.pbxproj`: Update all `PRODUCT_BUNDLE_IDENTIFIER` entries
+    - [x] Windows `Runner.rc`: Update `CompanyName` and `LegalCopyright`
+    - [x] Clean build: `flutter clean` & `flutter pub get`
+

@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:62598439262:android:a79f644c73d67bfa31efcf",
+        "mobilesdk_app_id": "1:62598439262:android:f33f8a130468e35231efcf",
         "android_client_info": {
-          "package_name": "com.example.pharmacy_app"
+          "package_name": "com.multitechinnovation.pharmacysystem"
         }
       },
       "oauth_client": [],

@@ -47,7 +47,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyATUsAdraYp_QxZmP1FPd8okUx7TKdcQ_w',
-    appId: '1:62598439262:android:a79f644c73d67bfa31efcf',
+    appId: '1:62598439262:android:f33f8a130468e35231efcf',
     messagingSenderId: '62598439262',
     projectId: 'pharmacy-pos-62811',
     storageBucket: 'pharmacy-pos-62811.firebasestorage.app',
@@ -59,7 +59,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '62598439262',
     projectId: 'pharmacy-pos-62811',
     storageBucket: 'pharmacy-pos-62811.firebasestorage.app',
-    iosBundleId: 'com.example.pharmacyApp',
+    iosBundleId: 'com.multitechinnovation.pharmacysystem',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
@@ -68,7 +68,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '62598439262',
     projectId: 'pharmacy-pos-62811',
     storageBucket: 'pharmacy-pos-62811.firebasestorage.app',
-    iosBundleId: 'com.example.pharmacyApp',
+    iosBundleId: 'com.multitechinnovation.pharmacysystem',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
